@@ -40,8 +40,11 @@ import es.antonborri.home_widget.HomeWidgetProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.math.RoundingMode
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -88,7 +91,10 @@ internal class FnwData(
     fun forWidget(id: Int) = FnwData(prefs, widget, initial, now, index, id, options)
 
     fun resolve(template: String): String =
-        Fnw.FIELD.replace(template) { value(it.groupValues[1]) }
+        Fnw.FIELD.replace(template) {
+            val value = value(it.groupValues[1])
+            if (it.groupValues[2].isEmpty()) value else Fnw.format(value, it.groupValues[2])
+        }
 
     fun number(key: String): Double = value(key).toDoubleOrNull() ?: 0.0
 
@@ -125,7 +131,8 @@ internal class FnwRefresh(
 internal object Fnw {
     const val ACTION = "dev.fnw.fnw_example.fnw.ACTION"
     const val TICK = "dev.fnw.fnw_example.fnw.TICK"
-    val FIELD = Regex("\\{([A-Za-z_][A-Za-z0-9_#]*)\\}")
+    val FIELD = Regex("\\{([A-Za-z_][A-Za-z0-9_#]*)(?::([^{}]+))?\\}")
+    private val NUMBER_FORMAT = Regex("(,)?(?:0(?:\\.(0+))?)?(%)?")
     private val SYSTEM = setOf(
         "android.intent.action.BOOT_COMPLETED",
         "android.intent.action.MY_PACKAGE_REPLACED",
@@ -133,6 +140,25 @@ internal object Fnw {
         "android.intent.action.TIMEZONE_CHANGED",
         "android.intent.action.LOCALE_CHANGED",
     )
+
+    /** `{key:format}`: `,`, `0.00` and `%` for numbers, else a date pattern. */
+    fun format(value: String, format: String): String {
+        val match = NUMBER_FORMAT.matchEntire(format)
+        if (match == null) {
+            val millis = value.toLongOrNull() ?: return value
+            return SimpleDateFormat(format, Locale.getDefault()).format(Date(millis))
+        }
+        val number = value.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return value
+        val percent = match.groupValues[3].isNotEmpty()
+        val decimals = match.groupValues[2].length
+        val out = DecimalFormat("0", DecimalFormatSymbols(Locale.US))
+        out.roundingMode = RoundingMode.HALF_UP
+        out.groupingSize = 3
+        out.isGroupingUsed = match.groupValues[1].isNotEmpty()
+        out.minimumFractionDigits = decimals
+        out.maximumFractionDigits = if (format == ",") 2 else decimals
+        return out.format(if (percent) number * 100 else number) + if (percent) "%" else ""
+    }
 
     fun prefs(context: Context): SharedPreferences = HomeWidgetPlugin.getData(context)
 

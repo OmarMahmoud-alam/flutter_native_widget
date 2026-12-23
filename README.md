@@ -32,23 +32,27 @@ widgets.dart  ──build_runner──►  Kotlin + RemoteViews XML   (Android)
 ```dart
 @HomeScreenWidget(
   displayName: 'Counter',
-  fields: [NWField.integer('count')],
   layout: NWColumn(children: [
     NWText('{count}', style: NWTextStyle(size: 44, weight: NWFontWeight.bold)),
     NWRow(spacing: 12, children: [
-      NWButton(action: NWAction.decrement('count', min: 0), child: NWText('−')),
-      NWButton(action: NWAction.increment('count'), child: NWText('+')),
+      NWButton.filled('−', action: NWAction.decrement('count', min: 0)),
+      NWButton.filled('+', action: NWAction.increment('count')),
     ]),
   ]),
 )
-class Counter {}
+class Counter {
+  int count = 0;
+}
 ```
 
 ومن الأبليكيشن:
 
 ```dart
 await CounterWidget.save(count: 5);        // متولّد و typed
+await CounterWidget.edit((d) => d.count += 10);
 final data = await CounterWidget.read();   // data.count
+CounterWidget.watch();                     // Stream للـ StreamBuilder
+CounterWidget.preview();                   // شكل الـ widget جوه الأبليكيشن
 ```
 
 زراير `+` و `−` بتغيّر الرقم **على الشاشة الرئيسية من غير ما الأبليكيشن يفتح**
@@ -58,21 +62,21 @@ final data = await CounterWidget.read();   // data.count
 
 ## قبل ما تبدأ: مين بيعدّل إيه؟
 
-انت بتكتب **3 ملفات بس**. الباقي الأدوات بتعمله لوحدها:
+انت بتكتب **ملف الـ widgets بس**. الباقي الأدوات بتعمله لوحدها:
 
 | | الملفات | مين |
 |---|---|---|
-| **A** | `pubspec.yaml`، `lib/widgets.dart` (أو أي اسم)، `lib/main.dart` (سطر واحد) | **انت** |
+| **A** | `lib/widgets.dart` (أو أي اسم). أول نسخة منه، وتعديل `pubspec.yaml` و`lib/main.dart`، `init` بيعملهم | **انت** |
 | **B** | `flutter_native_widget.yaml`، `ios/FNWWidgets/`، `ios/Flutter/FNWWidgets.xcconfig`، `ios/Runner.xcodeproj/project.pbxproj` (بيحفظ نسخة `.fnw-backup`)، `ios/Runner/Runner.entitlements`، `ios/Runner/AppDelegate.swift` (بين markers) | `init`، **مرة واحدة** (وكمان بيكتب أول نسخة فاضية من ملفات C) |
 | **C** | `lib/widgets.fnw.dart`، `lib/home_widgets.g.dart`، `android/.../fnw/FnwWidgets.kt`، `android/.../res/**/fnw_*`، `AndroidManifest.xml` (بين markers)، `ios/FNWWidgets/FNWWidgets.swift`، `ios/Runner/FNWCallbackIntent.swift` | `build_runner`، **كل مرة**. ماتعدّلش فيها بإيدك |
 
 ### `CounterWidget` بييجي منين؟
 
-انت **مش** بتكتبه. بتكتب class فاضية عليها `@HomeScreenWidget`، والـ generator بياخد اسمها
+انت **مش** بتكتبه. بتكتب class فيها الداتا وعليها `@HomeScreenWidget`، والـ generator بياخد اسمها
 ويضيف عليه `Widget`:
 
 ```
-class Counter {}   ──build_runner──►   CounterWidget   (في lib/widgets.fnw.dart)
+class Counter   ──build_runner──►   CounterWidget   (في lib/widgets.fnw.dart)
                                        CounterData     (اللي read() بترجّعه)
 ```
 
@@ -83,60 +87,42 @@ class Counter {}   ──build_runner──►   CounterWidget   (في lib/widge
 
 ## الخطوات
 
-**1. ثبّت الباكدجات** ← `pubspec.yaml`
+**1. ثبّت وجهّز** (مرة واحدة بس)
 
 ```bash
-flutter pub add flutter_native_widget                            # dependencies
-flutter pub add dev:flutter_native_widget_gen dev:build_runner   # dev_dependencies
-```
-
-مش محتاج تضيف `home_widget`، لأنه بييجي لوحده مع `flutter_native_widget`.
-
-**2. جهّز المشروع** (مرة واحدة بس) ← ملفات **B**
-
-```bash
+flutter pub add dev:flutter_native_widget_gen
 dart run flutter_native_widget_gen init
 ```
 
-مش هتحتاج تشغّله تاني، حتى لو ضفت widgets جديدة.
+`init` بيضيف باقي الباكدجات، ويعمل `lib/widgets.dart` فيه Counter جاهز، ويضيف
+`initializeHomeWidgets()` في `main()`، ويجهّز أندرويد و iOS، ويولّد الكود. مش
+بيمسح أي ملف كتبته، ولو `main()` عندك شكلها مش مألوف بيطبعلك السطور اللي تضيفها.
 
-**3. اكتب الـ widget** ← `lib/widgets.dart`
+**2. شغّل الأبليكيشن** (`flutter run`، مش hot reload)، وضيف الـ widget من الشاشة الرئيسية.
 
-```dart
-import 'package:flutter_native_widget/flutter_native_widget.dart';
-
-part 'widgets.fnw.dart';             // لازم بنفس اسم الملف + .fnw.dart
-
-@HomeScreenWidget(
-  displayName: 'Counter',
-  fields: [NWField.integer('count')],
-  layout: NWText('{count}'),
-)
-class Counter {}                     // متنساهاش: منها بييجي CounterWidget
-```
-
-**4. ولّد الكود** ← ملفات **C**
+**3. عدّل الـ widget** في `lib/widgets.dart`، وولّد تاني:
 
 ```bash
-dart run build_runner build     # أو watch. شغّله تاني كل ما تغيّر widget
+dart run build_runner build     # أو watch
 ```
 
-**5. ضيف سطر في `main`** ← `lib/main.dart`
+عايز تبدأ من widget جاهزة؟ (`counter` `clock` `countdown` `photo` `progress` `quote` `tasks` `weather`)
+
+```bash
+dart run flutter_native_widget_gen add tasks
+```
+
+### الداتا: variables عادية
 
 ```dart
-import 'home_widgets.g.dart';
-
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await initializeHomeWidgets();
-  runApp(const MyApp());
+class NowPlaying {
+  String title = '—';              // القيمة دي بتظهر لحد ما تبعت غيرها
+  int plays = 0;
+  bool liked = false;
+  DateTime? nextAt;
+  NWImagePath cover = '';          // صورة
+  List<String> queue = [];         // طولها من الـ NWRepeat اللي بيعرضها
 }
-```
-
-**6. شغّل الأبليكيشن** (build كامل، مش hot reload)، وضيف الـ widget من الشاشة الرئيسية. وبعدها:
-
-```dart
-await CounterWidget.save(count: 5);
 ```
 
 ---
@@ -147,13 +133,15 @@ await CounterWidget.save(count: 5);
 |---|---|:-:|:-:|
 | Layout: أعمدة، صفوف، stack، box، gradient، borders | `NWColumn` `NWRow` `NWStack` `NWBox` | ✅ | ✅ |
 | نصوص، rich text، خطوط مخصصة، أيقونات النظام | `NWText` `NWRichText` `NWIcon` | ✅ | ✅ |
+| تنسيق جوه النص: `12,500` و `75%` و `18:30` | `{steps:,}` `{done:%}` `{at:HH:mm}` | ✅ | ✅ |
+| زراير جاهزة | `NWButton.filled('+')` `NWButton.icon(...)` | ✅ | ✅ |
 | ساعة digital و analog بتتحرك لوحدها | `NWClock` `NWAnalogClock` `NWDateText` | ✅ | ✅ |
 | عدّاد تنازلي بالثانية | `NWTimer` | ✅ | ✅ |
 | Progress bar و حلقات (زي Apple Fitness) | `NWProgress` `NWProgress.circular` | ✅ | ✅ |
 | أزرار بتغيّر الداتا من غير فتح الأبليكيشن | `increment` `decrement` `toggle` `set` `cycle` | ✅ | iOS 17+ |
 | كود Dart بيشتغل في الـ background لما تدوس زرار | `@WidgetCallback` | ✅ | iOS 17+ |
 | قيم بتتغير لوحدها في مواعيد معروفة | `saveTimeline(...)` | ✅ | ✅ |
-| أي Flutter widget كصورة (charts، CustomPaint) | `NWField.image` + `render<Field>()` | ✅ | ✅ |
+| أي Flutter widget كصورة (charts، CustomPaint) | `NWImagePath` + `render<Field>()` | ✅ | ✅ |
 | قوايم بتعمل scroll | `NWList` | Android 12+ | ❌ (حد المنصة) |
 | تحميل من النت والأبليكيشن مقفول | `NWRefresh(url:, values:)` | ✅ | ✅ (https) |
 | كل نسخة من الـ widget باختيار مختلف (مدينة مثلًا) | `NWOption` | ✅ | iOS 17+ |
@@ -255,3 +243,7 @@ build للمثال على أندرويد و iOS.
 ## الترخيص
 
 [MIT](LICENSE)
+
+## المطوّر
+
+[عمر محمود](https://omar-mahmoud-rust.vercel.app/ar) — مطوّر Flutter. باقي الـ packages والتطبيقات على [موقعي](https://omar-mahmoud-rust.vercel.app).

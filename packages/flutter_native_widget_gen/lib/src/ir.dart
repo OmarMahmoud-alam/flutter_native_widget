@@ -127,12 +127,28 @@ class FieldIR {
   final String initial;
   final int? repeat;
 
+  /// Initial values of the first items of a repeated field; the others use
+  /// [initial].
+  final List<String> initialItems;
+
   const FieldIR({
     required this.key,
     required this.type,
     required this.initial,
     this.repeat,
+    this.initialItems = const [],
   });
+
+  String initialAt(int index) =>
+      index < initialItems.length ? initialItems[index] : initial;
+
+  /// Whether a value can always be read: what is stored, or else [initial].
+  bool get hasValue => switch (type) {
+    FieldType.string || FieldType.image || FieldType.boolean => true,
+    FieldType.integer => int.tryParse(initial) != null,
+    FieldType.decimal => double.tryParse(initial) != null,
+    FieldType.dateTime => false,
+  };
 
   /// Storage keys: `key` or `key0`, `key1`, ...
   List<String> get storageKeys =>
@@ -143,6 +159,7 @@ class FieldIR {
     'type': type.name,
     'initial': initial,
     'repeat': repeat,
+    if (initialItems.isNotEmpty) 'initialItems': initialItems,
   };
 
   factory FieldIR.fromJson(Map<String, Object?> json) => FieldIR(
@@ -150,6 +167,7 @@ class FieldIR {
     type: FieldType.values.byName(json['type'] as String),
     initial: json['initial'] as String,
     repeat: json['repeat'] as int?,
+    initialItems: (json['initialItems'] as List?)?.cast<String>() ?? const [],
   );
 }
 
@@ -424,6 +442,9 @@ class WidgetIR {
   final InsetsIR padding;
   final ActionIR onTap;
 
+  /// Source of the `HomeScreenWidget(...)` annotation, for the preview.
+  final String? source;
+
   const WidgetIR({
     required this.name,
     required this.displayName,
@@ -437,12 +458,13 @@ class WidgetIR {
     required this.background,
     required this.padding,
     required this.onTap,
+    this.source,
   });
 
   /// Every storage key (and option) with its initial value.
   Map<String, String> get initialValues => {
     for (final f in fields)
-      for (final k in f.storageKeys) k: f.initial,
+      for (final (i, k) in f.storageKeys.indexed) k: f.initialAt(i),
     for (final o in options) o.key: o.initial,
   };
 
@@ -466,6 +488,7 @@ class WidgetIR {
     background: background,
     padding: padding,
     onTap: onTap,
+    source: source,
   );
 
   /// The layout used for [size].
@@ -513,6 +536,7 @@ class WidgetIR {
     'background': background.toJson(),
     'padding': padding.toJson(),
     'onTap': onTap.toJson(),
+    'source': source,
   };
 
   factory WidgetIR.fromJson(Map<String, Object?> json) => WidgetIR(
@@ -540,6 +564,7 @@ class WidgetIR {
     background: ColorIR.fromJson((json['background'] as Map).cast()),
     padding: InsetsIR.fromJson(json['padding'] as List),
     onTap: ActionIR.fromJson((json['onTap'] as Map).cast()),
+    source: json['source'] as String?,
   );
 }
 
@@ -557,10 +582,36 @@ bool evaluateCondition(ConditionIR c, Map<String, String> values) {
   };
 }
 
-/// Parses `{key}` placeholders in text templates.
-/// `{key}`; inside an `NWList` item template the key may hold `#`.
-final templatePattern = RegExp(r'\{([A-Za-z_][A-Za-z0-9_#]*)\}');
+/// `{key}` and `{key:format}` placeholders in text templates; inside an
+/// `NWList` item template the key may hold `#`.
+final templatePattern = RegExp(r'\{([A-Za-z_][A-Za-z0-9_#]*)(?::([^{}]+))?\}');
 
 Set<String> templateKeys(String template) => {
   for (final m in templatePattern.allMatches(template)) m.group(1)!,
 };
+
+/// Number formats: `,` groups thousands, `0.00` fixes the decimals, `%`
+/// multiplies by 100. Anything else is a date pattern.
+final numberFormatPattern = RegExp(r'^(,)?(?:0(?:\.(0+))?)?(%)?$');
+
+/// Writes [value] the way the native code does for `{key:format}`.
+String formatValue(String value, String format) {
+  final match = numberFormatPattern.firstMatch(format);
+  var number = double.tryParse(value);
+  // Dates are not formatted here: their initial value is empty.
+  if (match == null || number == null || !number.isFinite) return value;
+  final percent = match.group(3) != null;
+  if (percent) number *= 100;
+  final fixed = match.group(2)?.length;
+  final flexible = format == ',';
+  var text = number.toStringAsFixed(fixed ?? (flexible ? 2 : 0));
+  if (flexible) text = text.replaceFirst(RegExp(r'\.?0+$'), '');
+  if (match.group(1) != null) {
+    final dot = text.indexOf('.');
+    final whole = dot < 0 ? text : text.substring(0, dot);
+    text =
+        whole.replaceAllMapped(RegExp(r'(?<=\d)(?=(\d{3})+$)'), (_) => ',') +
+        (dot < 0 ? '' : text.substring(dot));
+  }
+  return percent ? '$text%' : text;
+}

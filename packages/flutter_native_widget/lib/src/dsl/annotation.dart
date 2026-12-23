@@ -8,14 +8,20 @@ import 'style.dart';
 /// ```dart
 /// @HomeScreenWidget(
 ///   displayName: 'Counter',
-///   fields: [NWField.integer('count')],
 ///   layout: NWColumn(children: [
 ///     NWText('{count}', style: NWTextStyle(size: 36)),
-///     NWButton(child: NWText('+'), action: NWAction.increment('count')),
+///     NWButton.filled('+', action: NWAction.increment('count')),
 ///   ]),
 /// )
-/// class Counter {}
+/// class Counter {
+///   int count = 0;
+/// }
 /// ```
+///
+/// The variables of the class are the widget's data. Their type can be `int`,
+/// `double`, `String`, `bool`, `DateTime?`, [NWImagePath], or a `List` of one
+/// of these for [NWRepeat] and [NWList]. The value written after `=` shows
+/// until the app saves another one, so it must be a plain literal.
 ///
 /// `dart run build_runner build` then generates a `CounterWidget` class with
 /// typed `save`, `read` and `update` methods, plus the native code.
@@ -29,6 +35,8 @@ class HomeScreenWidget {
   final String? description;
 
   final List<NWSize> sizes;
+
+  /// The widget's data, for what variables of the class cannot say.
   final List<NWField> fields;
 
   /// Choices the user makes for each copy of the widget.

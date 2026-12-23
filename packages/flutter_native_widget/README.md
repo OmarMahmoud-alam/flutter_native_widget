@@ -13,20 +13,22 @@ Xcode or write Kotlin/Swift.
 ```dart
 @HomeScreenWidget(
   displayName: 'Counter',
-  fields: [NWField.integer('count')],
   layout: NWColumn(children: [
     NWText('{count}', style: NWTextStyle(size: 44, weight: NWFontWeight.bold)),
     NWRow(spacing: 12, children: [
-      NWButton(action: NWAction.decrement('count', min: 0), child: NWText('−')),
-      NWButton(action: NWAction.increment('count'), child: NWText('+')),
+      NWButton.filled('−', action: NWAction.decrement('count', min: 0)),
+      NWButton.filled('+', action: NWAction.increment('count')),
     ]),
   ]),
 )
-class Counter {}
+class Counter {
+  int count = 0;
+}
 ```
 
 ```dart
-await CounterWidget.save(count: 5);   // generated, typed
+await CounterWidget.save(count: 5);              // generated, typed
+await CounterWidget.edit((d) => d.count += 10);
 ```
 
 The `+` and `−` buttons change the value **on the home screen, without
@@ -44,41 +46,38 @@ render a Flutter widget into an image (`NWField.image` + `render<Field>`).
 ## Setup
 
 ```bash
-flutter pub add flutter_native_widget
-flutter pub add dev:flutter_native_widget_gen dev:build_runner
+flutter pub add dev:flutter_native_widget_gen
 dart run flutter_native_widget_gen init     # once
+flutter run
 ```
 
-`init` creates `flutter_native_widget.yaml`, adds the `FNWWidgets` widget
-extension target to the Xcode project (build phases, embedding, signing copied
-from your app, App Group entitlements) and registers background callbacks in
-`AppDelegate.swift`. Android needs no Gradle changes.
+`init` adds the packages, creates `lib/widgets.dart` with a Counter to start
+from, calls `initializeHomeWidgets()` in `main()`, sets up the native projects
+(the `FNWWidgets` extension target in Xcode, App Group entitlements, background
+callbacks in `AppDelegate.swift`) and generates the code. It never replaces a
+file you wrote; if your `main()` is not safe to edit it prints the lines to add.
+Use `init --native-only` to do everything but the native part yourself.
 
-1. Declare widgets in any file under `lib/` and add the part directive:
+After changing a widget, generate again:
 
-   ```dart
-   import 'package:flutter_native_widget/flutter_native_widget.dart';
+```bash
+dart run build_runner build      # or: watch
+```
 
-   part 'widgets.fnw.dart';
-   ```
+Start from a ready-made widget instead of an empty file: `counter`, `clock`,
+`countdown`, `photo`, `progress`, `quote`, `tasks`, `weather`.
 
-2. Generate (also writes the native code):
+```bash
+dart run flutter_native_widget_gen add tasks
+```
 
-   ```bash
-   dart run build_runner build      # or: watch
-   ```
+A widget file of your own needs the import and a `part` with the file's name:
 
-3. Initialize in `main`:
+```dart
+import 'package:flutter_native_widget/flutter_native_widget.dart';
 
-   ```dart
-   import 'home_widgets.g.dart';
-
-   Future<void> main() async {
-     WidgetsFlutterBinding.ensureInitialized();
-     await initializeHomeWidgets();
-     runApp(const MyApp());
-   }
-   ```
+part 'widgets.fnw.dart';
+```
 
 **iOS signing:** the extension signs like your app. On a real device the App
 Group in `flutter_native_widget.yaml` must exist for your team; Xcode's
@@ -95,7 +94,7 @@ from **fields**: `{key}` in text, or `field:` parameters.
 | `NWStack` | Children on top of each other, aligned. |
 | `NWBox` | Size, padding, `color` or `gradient`, `borderColor`, `radius`, `expand`. |
 | `NWSpacer` | Takes the remaining space. |
-| `NWText` | Text with `{field}` placeholders, style, `maxLines`, alignment. |
+| `NWText` | Text with `{field}` or `{field:format}` placeholders, style, `maxLines`, alignment. |
 | `NWRichText` | Text whose `NWSpan`s have their own size, weight, color, italic. |
 | `NWImage` | An image file from an image field (e.g. a rendered Flutter widget). |
 | `NWIcon` | A Material icon (`Icons.favorite`) on Android, the matching SF Symbol on iOS. |
@@ -104,29 +103,66 @@ from **fields**: `{key}` in text, or `field:` parameters.
 | `NWAnalogClock` | Clock face with hands; second hand on Android 12+. |
 | `NWDateText` | Today's date (updates at midnight) or a date field, ICU pattern. |
 | `NWTimer` | Live countdown/count-up to a dateTime field, ticking every second. |
-| `NWButton` | Makes its child tappable with an `NWAction`. |
+| `NWButton` | Makes its child tappable with an `NWAction`. `NWButton.filled('+')` and `NWButton.icon(Icons.add)` draw the button for you. |
 | `NWIf` | Shows `child` or `orElse` depending on an `NWCondition`. |
 | `NWRepeat` | Repeats a child; `#` in keys becomes the index (`{title#}`). |
 | `NWList` | Like `NWRepeat`, but scrolls on Android 12+. iOS cannot scroll: it shows the items that fit. |
 
 Reuse parts of a layout with top-level `const` values.
 
-### Fields
+### Data
+
+The variables of the class are the data of the widget:
 
 ```dart
-fields: [
-  NWField.string('title', initial: '—'),
-  NWField.integer('count'),
-  NWField.decimal('progress'),
-  NWField.boolean('done', repeat: 4),   // done0..done3, List<bool> in Dart
-  NWField.dateTime('nextAt'),
-  NWField.image('cover'),
-]
+class NowPlaying {
+  String title = '—';
+  int plays = 0;
+  double progress = 0;
+  bool liked = false;
+  DateTime? nextAt;
+  NWImagePath cover = '';          // an image file
+  List<String> queue = [];         // as long as the NWRepeat or NWList showing it
+}
 ```
 
-For each widget the generator writes a `<Name>Widget` class with `save(...)`,
-`read()`, `clear()`, `update()`, `saveTimeline(...)` and, for image fields,
-`render<Field>(Widget)`.
+The value after `=` shows until the app saves one; it must be a plain literal.
+`fields: [NWField.string('title')]` in the annotation still works, and the two
+can be mixed.
+
+For each widget the generator writes a `<Name>Widget` class:
+
+```dart
+await NowPlayingWidget.save(title: 'Song', plays: 3);  // the rest stays
+await NowPlayingWidget.edit((d) => d.plays++);         // read, change, save
+final data = await NowPlayingWidget.read();            // data.plays is an int
+await NowPlayingWidget.clear(title: true);             // back to '—'
+await NowPlayingWidget.clear();                        // everything
+
+StreamBuilder(
+  stream: NowPlayingWidget.watch(),   // also after taps on the home screen,
+  builder: (_, s) => Text('${s.data?.plays}'),   // once the app is resumed
+);
+```
+
+plus `update()`, `saveTimeline(...)` and, for images, `render<Field>(Widget)`.
+
+### Formats
+
+| Template | Value | Shows |
+|---|---|---|
+| `{steps:,}` | `12500` | 12,500 |
+| `{price:0.00}`, `{price:,0.00}` | `1234.5` | 1234.50, 1,234.50 |
+| `{progress:%}`, `{progress:0.0%}` | `0.756` | 76%, 75.6% |
+| `{nextAt:HH:mm}` | a `DateTime` | 18:30 |
+
+### Preview with hot reload
+
+`CounterWidget.preview(size: NWSize.medium)` draws the widget with Flutter,
+inside your app. With `build_runner watch` running, save the layout and hot
+reload. It shows the saved values and its buttons work. The home screen is
+still drawn by the system, so expect small differences; custom fonts are not
+shown and dates are in English.
 
 ### Actions
 
@@ -284,7 +320,8 @@ exact-alarm permission it may arrive up to about a minute late.
 ## CLI
 
 ```bash
-dart run flutter_native_widget_gen init     # one-time project setup
+dart run flutter_native_widget_gen init     # one-time setup, safe to run again
+dart run flutter_native_widget_gen add      # list ready-made widgets; `add tasks` adds one
 dart run flutter_native_widget_gen sync     # rewrite native code from the last build
 dart run flutter_native_widget_gen doctor   # check the wiring
 dart run flutter_native_widget_gen clean    # remove everything it added
@@ -342,3 +379,7 @@ next to this package.
 
 [home_widget](https://pub.dev/packages/home_widget) for storage, updates,
 background callbacks and rendering Flutter widgets to images.
+
+## Author
+
+Built by [Omar Mahmoud](https://omar-mahmoud-rust.vercel.app), Flutter developer. More packages and apps on [my portfolio](https://omar-mahmoud-rust.vercel.app).

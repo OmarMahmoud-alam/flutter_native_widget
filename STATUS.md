@@ -32,7 +32,7 @@
 | صور بـ Flutter | `render<Field>()`: أي Flutter widget بيترسم PNG ويتحط في الـ widget |
 | فتح الأبليكيشن | `NWAction.openApp('/route')` + `FlutterNativeWidget.launches` |
 | Generator | `build_runner` بيولّد Dart + Kotlin + RemoteViews XML + SwiftUI + App Intents |
-| CLI | `init` (بيعمل الـ Widget Extension في Xcode لوحده)، `sync`، `doctor`، `clean` |
+| CLI | `init` (الباكدجات، أول widget، `main.dart`، والـ Widget Extension في Xcode)، `add` (8 widgets جاهزة)، `sync`، `doctor`، `clean` |
 | اختبارات | 52 في الـ generator (منهم golden tests لكل الكود المتولّد) + 4 في الـ runtime، كلها ناجحة |
 | CI | `.github/workflows/ci.yml`: tests + format + analyze + بيتأكد إن الكود المتولّد محدّث + build للمثال على Android و iOS |
 

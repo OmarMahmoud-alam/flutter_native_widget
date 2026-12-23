@@ -8,7 +8,9 @@ import 'config.dart';
 import 'emit/ios_emitter.dart';
 import 'native_sync.dart';
 import 'project/ios_project.dart';
+import 'project/main_dart.dart';
 import 'project/pbxproj.dart';
+import 'templates.dart';
 
 const _executable = 'dart run flutter_native_widget_gen';
 
@@ -18,6 +20,7 @@ CommandRunner<int> buildCli() =>
         'Native home screen widgets from Dart, for Android and iOS.',
       )
       ..addCommand(_InitCommand())
+      ..addCommand(_AddCommand())
       ..addCommand(_SyncCommand())
       ..addCommand(_DoctorCommand())
       ..addCommand(_CleanCommand());
@@ -37,8 +40,8 @@ class _InitCommand extends Command<int> {
 
   @override
   final description =
-      'Sets up the project once: config file, iOS widget extension target, '
-      'App Group entitlements and Android manifest entries.';
+      'Sets up everything once: packages, a first widget, main.dart, the iOS '
+      'widget extension and the generated code. Safe to run again.';
 
   _InitCommand() {
     argParser.addOption(
@@ -46,6 +49,13 @@ class _InitCommand extends Command<int> {
       help:
           'iOS App Group shared by the app and the widgets. '
           'Defaults to group.<bundle id>.',
+    );
+    argParser.addFlag(
+      'native-only',
+      negatable: false,
+      help:
+          'Only set up the native projects: do not add packages, a widget or '
+          'code to main.dart, and do not run build_runner.',
     );
   }
 
@@ -77,16 +87,128 @@ class _InitCommand extends Command<int> {
     final report = syncNative(loadIrCache(_root) ?? const [], config);
     if (report.changed || report.warnings.isNotEmpty) stdout.writeln(report);
 
-    _checkDependencies();
-    stdout.writeln('''
+    if (argResults!['native-only'] as bool) {
+      _checkDependencies();
+      stdout.writeln('''
 
 Done. Next:
   1. Declare a widget with @HomeScreenWidget in lib/ (see the README).
   2. dart run build_runner build
   3. Call initializeHomeWidgets() from lib/home_widgets.g.dart in main().
+${_signingNote(config)}''');
+      return 0;
+    }
+
+    if (!await _addDependencies()) return 1;
+
+    WidgetTemplate? starter;
+    if (!_hasWidgets()) {
+      final file = File(p.join(_root, 'lib', 'widgets.dart'));
+      if (file.existsSync()) {
+        stdout.writeln(
+          'lib/widgets.dart already exists, so no first widget was added. '
+          'Add one with `$_executable add`.',
+        );
+      } else {
+        starter = widgetTemplates['counter']!;
+        file.writeAsStringSync(starter.source('widgets'));
+        stdout.writeln('Created lib/widgets.dart with a Counter widget.');
+      }
+    }
+
+    final mainReady = _updateMain();
+    if (!await _build()) return 1;
+
+    stdout.writeln(
+      '\nDone. ${mainReady ? '' : 'Edit main() as shown above, then '}'
+      '${mainReady ? 'Run' : 'run'} the app (`flutter run`) and add the '
+      'widget from your home screen.',
+    );
+    if (starter != null) {
+      stdout.writeln('''
+  Change it:   lib/widgets.dart, then dart run build_runner build
+  Send data:   ${starter.usage}
+  More:        $_executable add''');
+    }
+    if (config.hasIos) stdout.writeln(_signingNote(config));
+    return 0;
+  }
+}
+
+String _signingNote(ProjectConfig config) =>
+    '''
 iOS: the widget extension signs with your app's team. On a device, make sure
 the App Group "${config.iosAppGroup}" exists for your team (Xcode's automatic
-signing creates it).''');
+signing creates it).''';
+
+class _AddCommand extends Command<int> {
+  @override
+  final name = 'add';
+
+  @override
+  final description =
+      'Adds a ready-made widget to lib/home_widgets/. '
+      'Without a name, lists them.';
+
+  @override
+  String get invocation => '$_executable add <widget>';
+
+  _AddCommand() {
+    argParser.addFlag(
+      'build',
+      defaultsTo: true,
+      help: 'Run build_runner afterwards.',
+    );
+  }
+
+  @override
+  Future<int> run() async {
+    _requireFlutterProject();
+    final names = argResults!.rest;
+    if (names.isEmpty) {
+      stdout.writeln('Ready-made widgets:\n');
+      for (final MapEntry(:key, :value) in widgetTemplates.entries) {
+        stdout.writeln('  ${key.padRight(11)}${value.description}');
+      }
+      stdout.writeln('\nAdd one with `$_executable add <widget>`.');
+      return 0;
+    }
+    if (names.length > 1) usageException('Add one widget at a time.');
+    final name = names.single.toLowerCase();
+    final template = widgetTemplates[name];
+    if (template == null) {
+      usageException(
+        'There is no ready-made widget `$name`. '
+        'Choose one of: ${widgetTemplates.keys.join(', ')}.',
+      );
+    }
+    final existing = _declaring(template.className);
+    final file = File(p.join(_root, 'lib', 'home_widgets', '$name.dart'));
+    if (existing != null || file.existsSync()) {
+      stderr.writeln(
+        'Nothing added: ${p.relative((existing ?? file).path, from: _root)} '
+        'already ${existing != null ? 'declares ${template.className}' : 'exists'}.',
+      );
+      return 1;
+    }
+    file.parent.createSync(recursive: true);
+    file.writeAsStringSync(template.source(name));
+    stdout.writeln('Created lib/home_widgets/$name.dart.');
+    if (argResults!['build'] as bool) {
+      if (!await _build()) return 1;
+    } else {
+      stdout.writeln('Next: dart run build_runner build');
+    }
+    stdout.writeln(
+      '\nImport it where you use it and send data like this:\n'
+      '  ${template.usage.replaceAll('\n', '\n  ')}',
+    );
+    if (!_mainInitializes()) {
+      stdout.writeln(
+        '\nmain() does not call initializeHomeWidgets() yet: '
+        'run `$_executable init`.',
+      );
+    }
     return 0;
   }
 }
@@ -164,6 +286,11 @@ class _DoctorCommand extends Command<int> {
       File(p.join(_root, 'lib', 'home_widgets.g.dart')).existsSync(),
       'lib/home_widgets.g.dart',
       'lib/home_widgets.g.dart missing: run dart run build_runner build',
+    );
+    check(
+      _mainInitializes(),
+      'initializeHomeWidgets() is called',
+      'nothing in lib/ calls initializeHomeWidgets(): run $_executable init',
     );
 
     if (config.hasAndroid) {
@@ -348,21 +475,108 @@ ios:
 #   main_activity: com.example.app.MainActivity
 ''';
 
-void _checkDependencies() {
+List<String> _missingDependencies() {
   final pubspec =
       loadYaml(File(p.join(_root, 'pubspec.yaml')).readAsStringSync())
           as YamlMap;
   final deps = (pubspec['dependencies'] as YamlMap?) ?? YamlMap();
   final devDeps = (pubspec['dev_dependencies'] as YamlMap?) ?? YamlMap();
-  final missing = [
-    if (!deps.containsKey('flutter_native_widget'))
-      'flutter pub add flutter_native_widget',
-    if (!devDeps.containsKey('build_runner'))
-      'flutter pub add dev:build_runner',
+  return [
+    if (!deps.containsKey('flutter_native_widget')) 'flutter_native_widget',
+    if (!devDeps.containsKey('build_runner') &&
+        !deps.containsKey('build_runner'))
+      'dev:build_runner',
   ];
+}
+
+void _checkDependencies() {
+  final missing = _missingDependencies();
   if (missing.isNotEmpty) {
     stdout.writeln(
-      '\nMissing dependencies:\n${missing.map((m) => '  $m').join('\n')}',
+      '\nMissing dependencies:\n  flutter pub add ${missing.join(' ')}',
     );
   }
+}
+
+Future<bool> _addDependencies() async {
+  final missing = _missingDependencies();
+  return missing.isEmpty || await _run('flutter', ['pub', 'add', ...missing]);
+}
+
+Future<bool> _build() => _run('dart', ['run', 'build_runner', 'build']);
+
+Future<bool> _run(String executable, List<String> arguments) async {
+  final command = '$executable ${arguments.join(' ')}';
+  stdout.writeln('\n> $command');
+  final process = await Process.start(
+    executable,
+    arguments,
+    workingDirectory: _root,
+    mode: ProcessStartMode.inheritStdio,
+    // `flutter` and `dart` are .bat files on Windows.
+    runInShell: Platform.isWindows,
+  );
+  final code = await process.exitCode;
+  if (code != 0) {
+    stderr.writeln(
+      '\n`$command` failed. Fix the problem above and run this again.',
+    );
+  }
+  return code == 0;
+}
+
+/// Hand-written Dart files of the app.
+Iterable<File> _sources() {
+  final lib = Directory(p.join(_root, 'lib'));
+  if (!lib.existsSync()) return const [];
+  return lib
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where(
+        (f) =>
+            f.path.endsWith('.dart') &&
+            !f.path.endsWith('.g.dart') &&
+            !f.path.endsWith('.fnw.dart'),
+      );
+}
+
+bool _hasWidgets() =>
+    _sources().any((f) => f.readAsStringSync().contains('@HomeScreenWidget'));
+
+/// The file that already declares a class [name] (or `<name>Widget`).
+File? _declaring(String name) => _sources()
+    .where(
+      (f) => RegExp(
+        '^\\s*(?:\\w+ )*class $name(?:Widget)?\\b',
+        multiLine: true,
+      ).hasMatch(f.readAsStringSync()),
+    )
+    .firstOrNull;
+
+bool _mainInitializes() => _sources().any(
+  (f) => f.readAsStringSync().contains('initializeHomeWidgets('),
+);
+
+/// Adds the call to main.dart, or says how to. Returns whether it is there.
+bool _updateMain() {
+  if (_mainInitializes()) return true;
+  final file = File(p.join(_root, 'lib', 'main.dart'));
+  if (file.existsSync()) {
+    final source = file.readAsStringSync();
+    if (addInitializeCall(source) case final updated?) {
+      file.writeAsStringSync(updated);
+      stdout.writeln('Updated lib/main.dart: main() sets up the widgets.');
+      return true;
+    }
+  }
+  stdout.writeln('''
+
+Add this to your main() yourself (it was not safe to edit):
+
+  import 'home_widgets.g.dart';
+
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeHomeWidgets();   // before runApp()
+''');
+  return false;
 }

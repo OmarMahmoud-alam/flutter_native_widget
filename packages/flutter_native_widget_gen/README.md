@@ -7,12 +7,13 @@ Full guide and examples: [flutter-native-widget.vercel.app](https://flutter-nati
 - `build_runner` builders: read `@HomeScreenWidget` / `@WidgetCallback`, write
   the typed Dart API and the native Android (RemoteViews + Kotlin) and iOS
   (WidgetKit + SwiftUI) code.
-- CLI: `init`, `sync`, `doctor`, `clean`.
+- CLI: `init` (whole setup), `add` (ready-made widgets), `sync`, `doctor`,
+  `clean`.
 
 ```yaml
 dev_dependencies:
   build_runner: ^2.4.0
-  flutter_native_widget_gen: ^0.1.1
+  flutter_native_widget_gen: ^0.2.0
 ```
 
 ## How it works

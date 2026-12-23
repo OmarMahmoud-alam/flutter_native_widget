@@ -1,5 +1,9 @@
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 
 import 'icon_font.dart';
@@ -74,7 +78,13 @@ LibraryIR readLibrary(LibraryElement library) {
     for (final annotation in cls.metadata.annotations) {
       final value = annotation.computeConstantValue();
       if (_isRuntimeType(value, 'HomeScreenWidget')) {
-        widgets.add(_WidgetReader(cls.name ?? '', value!).read());
+        widgets.add(
+          _WidgetReader(
+            cls,
+            value!,
+            annotation.toSource().replaceFirst(RegExp(r'^@\s*'), ''),
+          ).read(),
+        );
       }
     }
   }
@@ -127,8 +137,10 @@ String? _typeName(DartObject object) {
 }
 
 class _WidgetReader {
-  final String className;
+  final ClassElement element;
   final DartObject annotation;
+  final String source;
+  String get className => element.name ?? '';
 
   late final String name;
   late final Map<String, FieldIR> _fieldsByStorageKey;
@@ -139,11 +151,14 @@ class _WidgetReader {
   static const _template = -1;
   final List<String> _path = [];
 
-  _WidgetReader(this.className, this.annotation);
+  _WidgetReader(this.element, this.annotation, this.source);
 
   WidgetIR read() {
     name = _resolveName();
-    final fields = [for (final f in _list(annotation, 'fields')) _readField(f)];
+    final fields = [
+      for (final f in _list(annotation, 'fields')) _readField(f),
+      ..._readVariables(),
+    ];
     _fieldsByStorageKey = {
       for (final f in fields)
         for (final k in f.storageKeys) k: f,
@@ -198,6 +213,7 @@ class _WidgetReader {
       background: _readColor(_field(annotation, 'background')),
       padding: _readInsets(_field(annotation, 'padding')),
       onTap: _inPath('onTap', () => _readAction(_field(annotation, 'onTap'))),
+      source: source,
     );
   }
 
@@ -217,17 +233,177 @@ class _WidgetReader {
     return resolved;
   }
 
-  FieldIR _readField(DartObject object) {
-    final key = _string(object, 'key')!;
-    if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(key)) {
-      _fail('Field key `$key` must be letters, digits and `_`.');
-    }
-    if (_reservedFieldKeys.contains(key)) {
-      _fail(
-        'Field key `$key` is reserved (it would clash with the generated '
-        'API or a Dart keyword). Pick another name.',
+  /// The variables of the annotated class.
+  List<FieldIR> _readVariables() {
+    final variables = [
+      for (final f in element.fields)
+        if (!f.isStatic && f.isOriginDeclaration) f,
+    ];
+    if (variables.isEmpty) return const [];
+    // Initializers are only in the source: parse the file of the class.
+    final file = element.firstFragment.libraryFragment.source;
+    final initializers = _InitializerVisitor();
+    parseString(
+      content: file.contents.data,
+      throwIfDiagnostics: false,
+    ).unit.accept(initializers);
+    return [
+      for (final v in variables)
+        _inPath(
+          v.name ?? '?',
+          () => _readVariable(
+            v,
+            initializers.byNameOffset[v.firstFragment.nameOffset],
+          ),
+        ),
+    ];
+  }
+
+  FieldIR _readVariable(FieldElement variable, Expression? initializer) {
+    final key = variable.name ?? '';
+    _checkFieldKey(key);
+    var type = variable.type;
+    final isList = type.isDartCoreList;
+    if (isList) type = (type as InterfaceType).typeArguments.single;
+    final fieldType = switch (type) {
+      _ when type.alias?.element.name == 'NWImagePath' => FieldType.image,
+      _ when type.isDartCoreString => FieldType.string,
+      _ when type.isDartCoreInt => FieldType.integer,
+      _ when type.isDartCoreDouble => FieldType.decimal,
+      _ when type.isDartCoreBool => FieldType.boolean,
+      InterfaceType(element: ClassElement(name: 'DateTime'))
+          when type.element.library.isDartCore =>
+        FieldType.dateTime,
+      _ => _fail(
+        'Variable `$key` has the type `${variable.type.getDisplayString()}`, '
+        'which a widget cannot store. Use int, double, String, bool, '
+        'DateTime?, NWImagePath, or a List of one of these.',
+      ),
+    };
+    final nullable = type.nullabilitySuffix == NullabilitySuffix.question;
+    final empty = nullable
+        ? ''
+        : switch (fieldType) {
+            FieldType.integer => '0',
+            FieldType.decimal => '0.0',
+            FieldType.boolean => 'false',
+            _ => '',
+          };
+    if (!isList) {
+      return FieldIR(
+        key: key,
+        type: fieldType,
+        initial: initializer == null
+            ? empty
+            : _literal(initializer, fieldType, key) ?? empty,
       );
     }
+
+    if (initializer != null && initializer is! ListLiteral) {
+      _fail('Variable `$key` must start as a list literal, e.g. `= []`.');
+    }
+    final items = [
+      if (initializer is ListLiteral)
+        for (final e in initializer.elements)
+          if (e is Expression)
+            _literal(e, fieldType, key) ?? empty
+          else
+            _fail('The list of `$key` can only hold plain values.'),
+    ];
+    var length = items.length;
+    for (final layout in [
+      'layout',
+      for (final s in [...homeScreenSizes, ...lockScreenSizes]) '${s}Layout',
+    ]) {
+      final needed = _itemsUsed(annotation.getField(layout), key, null);
+      if (needed > length) length = needed;
+    }
+    if (length == 0) {
+      _fail(
+        'The length of the list `$key` is unknown. Show it with '
+        '`NWRepeat(count: 4, child: NWText(\'{$key#}\'))`, or give it initial '
+        'values.',
+      );
+    }
+    return FieldIR(
+      key: key,
+      type: fieldType,
+      initial: empty,
+      repeat: length,
+      initialItems: items,
+    );
+  }
+
+  /// How many items of the list [key] the layout [object] shows: the `count`
+  /// of the NWRepeat or NWList around `key#`, or one more than `n` in `keyn`.
+  int _itemsUsed(DartObject? object, String key, int? count) {
+    if (object == null || object.isNull) return 0;
+    final type = _typeName(object);
+    if (type == 'NWRepeat' || type == 'NWList') {
+      return _itemsUsed(
+        object.getField('child'),
+        key,
+        _int(object, 'count') ?? count,
+      );
+    }
+    var used = 0;
+    void atLeast(int n) => used = n > used ? n : used;
+    for (final name in const ['text', 'label', 'field', 'key', 'value']) {
+      final text = _string(object, name);
+      if (text == null) continue;
+      if (count != null && RegExp('(?<![A-Za-z0-9_])$key#').hasMatch(text)) {
+        atLeast(count);
+      }
+      for (final m in RegExp(
+        '(?<![A-Za-z0-9_])$key(\\d+)(?![A-Za-z0-9_])',
+      ).allMatches(text)) {
+        atLeast(int.parse(m.group(1)!) + 1);
+      }
+    }
+    for (final name in const ['child', 'orElse', 'action', 'condition']) {
+      atLeast(_itemsUsed(object.getField(name), key, count));
+    }
+    for (final name in const ['children', 'spans']) {
+      for (final child in _list(object, name)) {
+        atLeast(_itemsUsed(child, key, count));
+      }
+    }
+    return used;
+  }
+
+  /// The stored text of an initial value, or `null` for `null`.
+  String? _literal(Expression e, FieldType type, String key) {
+    Never notLiteral() => _fail(
+      'The initial value of `$key` must be a plain value such as '
+      '`${switch (type) {
+        FieldType.integer => '0',
+        FieldType.decimal => '0.5',
+        FieldType.boolean => 'true',
+        FieldType.dateTime => 'null',
+        _ => "'text'",
+      }}`, not `${e.toSource()}`.',
+    );
+    if (e is NullLiteral) return null;
+    final negative = e is PrefixExpression && e.operator.lexeme == '-';
+    final literal = negative ? e.operand : e;
+    final sign = negative ? '-' : '';
+    return switch ((type, literal)) {
+      (FieldType.integer, IntegerLiteral(:final value?)) => '$sign$value',
+      (FieldType.decimal, IntegerLiteral(:final value?)) =>
+        '$sign${value.toDouble()}',
+      (FieldType.decimal, DoubleLiteral(:final value)) => '$sign$value',
+      (FieldType.boolean, BooleanLiteral(:final value)) when !negative =>
+        '$value',
+      (FieldType.string || FieldType.image, StringLiteral(:final stringValue?))
+          when !negative =>
+        stringValue,
+      _ => notLiteral(),
+    };
+  }
+
+  FieldIR _readField(DartObject object) {
+    final key = _string(object, 'key')!;
+    _checkFieldKey(key);
     final repeat = _int(object, 'repeat');
     if (repeat != null && repeat < 1) {
       _fail('Field `$key`: `repeat` must be at least 1.');
@@ -238,6 +414,18 @@ class _WidgetReader {
       initial: _string(object, 'initial') ?? '',
       repeat: repeat,
     );
+  }
+
+  void _checkFieldKey(String key) {
+    if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(key)) {
+      _fail('Field key `$key` must be letters, digits and `_`.');
+    }
+    if (_reservedFieldKeys.contains(key)) {
+      _fail(
+        'Field key `$key` is reserved (it would clash with the generated '
+        'API or a Dart keyword). Pick another name.',
+      );
+    }
   }
 
   OptionIR _readOption(DartObject object) {
@@ -389,10 +577,7 @@ class _WidgetReader {
         case 'NWSpacer':
           return NodeIR('spacer', {'flex': _int(object, 'flex')});
         case 'NWText':
-          final text = _sub(_string(object, 'text')!);
-          for (final key in templateKeys(text)) {
-            _requireField(key, 'text `$text`');
-          }
+          final text = _readTemplate(object, 'text');
           return NodeIR('text', {
             'text': text,
             'style': _readTextStyle(_field(object, 'style')).toJson(),
@@ -403,10 +588,7 @@ class _WidgetReader {
           final spans = [
             for (final (i, span) in _list(object, 'spans').indexed)
               _inPath('spans[$i]', () {
-                final text = _sub(_string(span, 'text')!);
-                for (final key in templateKeys(text)) {
-                  _requireField(key, 'text `$text`');
-                }
+                final text = _readTemplate(span, 'text');
                 final weight = span.getField('weight');
                 return {
                   'text': text,
@@ -494,7 +676,7 @@ class _WidgetReader {
           return NodeIR(
             'button',
             {'action': _readAction(_field(object, 'action')).toJson()},
-            [_readNode(_field(object, 'child'))],
+            [_readButtonChild(object)],
           );
         case 'NWIf':
           final orElse = object.getField('orElse');
@@ -551,8 +733,93 @@ class _WidgetReader {
     });
   }
 
-  NodeIR _readIcon(DartObject object) {
-    final icon = _field(object, 'icon');
+  /// A text template with its fields and formats checked.
+  String _readTemplate(DartObject object, String name) {
+    final text = _sub(_string(object, name)!);
+    for (final m in templatePattern.allMatches(text)) {
+      final field = _requireField(m.group(1)!, 'text `$text`');
+      final format = m.group(2);
+      if (format == null) continue;
+      final isNumber = numberFormatPattern.hasMatch(format);
+      final ok = switch (field.type) {
+        FieldType.integer || FieldType.decimal || FieldType.string => isNumber,
+        FieldType.dateTime => !isNumber,
+        FieldType.boolean || FieldType.image => false,
+      };
+      if (!ok) {
+        _fail(
+          'text `$text`: `$format` does not format the ${field.type.name} '
+          '`${m.group(1)}`. Numbers take `,`, `0.00`, `,0.00`, `%` or `0.0%`; '
+          'dates take a pattern such as `HH:mm`.',
+        );
+      }
+    }
+    return text;
+  }
+
+  /// The child of an NWButton; `.filled` and `.icon` become a box with a
+  /// text or an icon in it.
+  NodeIR _readButtonChild(DartObject object) {
+    final child = object.getField('child');
+    if (child != null && !child.isNull) return _readNode(child);
+    final isText = _string(object, 'label') != null;
+    final size = _double(object, 'fontSize')!;
+    final foreground = _optionalColor(object, 'foreground');
+    final width = _double(object, 'width');
+    return NodeIR(
+      'box',
+      {
+        'width': width,
+        'height': _double(object, 'height'),
+        'padding':
+            (isText && width == null
+                    ? const InsetsIR(16, 0, 16, 0)
+                    : InsetsIR.zero)
+                .toJson(),
+        'color': _optionalColor(object, 'color')?.toJson(),
+        'gradient': null,
+        'borderColor': null,
+        'borderWidth': 1.0,
+        'radius': _double(object, 'radius'),
+        'alignment': 'center',
+        'expand': false,
+      },
+      [
+        if (isText)
+          NodeIR('text', {
+            'text': _readTemplate(object, 'label'),
+            'style': TextStyleIR(
+              size: size,
+              weight: 'semibold',
+              color: foreground,
+            ).toJson(),
+            'maxLines': 1,
+            'align': 'center',
+          })
+        else
+          _readIconData(
+            _field(object, 'iconData'),
+            size: size,
+            color: foreground,
+            sfSymbol: _string(object, 'sfSymbol'),
+          ),
+      ],
+    );
+  }
+
+  NodeIR _readIcon(DartObject object) => _readIconData(
+    _field(object, 'icon'),
+    size: _double(object, 'size')!,
+    color: _optionalColor(object, 'color'),
+    sfSymbol: _string(object, 'sfSymbol'),
+  );
+
+  NodeIR _readIconData(
+    DartObject icon, {
+    required double size,
+    ColorIR? color,
+    String? sfSymbol,
+  }) {
     final codePoint = icon.getField('codePoint')?.toIntValue();
     if (codePoint == null) {
       _fail(
@@ -568,8 +835,7 @@ class _WidgetReader {
       RegExp(r'_(outlined|outline|rounded|sharp)$'),
       '',
     );
-    final sf =
-        _string(object, 'sfSymbol') ?? sfSymbolFor[name] ?? sfSymbolFor[base];
+    final sf = sfSymbol ?? sfSymbolFor[name] ?? sfSymbolFor[base];
     if (sf == null) {
       _fail(
         'No SF Symbol is known for `Icons.$name`. Pass the iOS one with '
@@ -582,7 +848,6 @@ class _WidgetReader {
         '`Icons.$name` is not in the Material Icons font of this Flutter SDK.',
       );
     }
-    final size = _double(object, 'size')!;
     return NodeIR('icon', {
       'name': name,
       'path': outline.pathData,
@@ -591,7 +856,7 @@ class _WidgetReader {
       'sf': sf,
       'width': size,
       'height': size,
-      'color': _optionalColor(object, 'color')?.toJson(),
+      'color': color?.toJson(),
     });
   }
 
@@ -603,7 +868,10 @@ class _WidgetReader {
   ActionIR _readAction(DartObject object) {
     final kind = ActionKind.values[_enumIndex(_field(object, 'kind'))];
     final key = _sub(_string(object, 'key') ?? '');
-    final value = _string(object, 'value');
+    final rawValue = object.getField('value');
+    final rawValues = object.getField('values')?.toListValue();
+    String? value;
+    List<String>? values;
     switch (kind) {
       case ActionKind.increment:
       case ActionKind.decrement:
@@ -612,10 +880,20 @@ class _WidgetReader {
         _requireField(key, 'NWAction.toggle', types: {FieldType.boolean});
       case ActionKind.set:
       case ActionKind.cycle:
-        _requireField(key, 'NWAction.${kind.name}');
+        final field = _requireField(key, 'NWAction.${kind.name}');
+        if (kind == ActionKind.set) {
+          value = _storedValue(rawValue!, field, 'NWAction.set');
+        } else {
+          values = [
+            for (final v in rawValues ?? const <DartObject>[])
+              _storedValue(v, field, 'NWAction.cycle'),
+          ];
+        }
       case ActionKind.callback:
         if (key.isEmpty) _fail('NWAction.callback needs a name.');
+        value = rawValue?.toStringValue();
       case ActionKind.openApp:
+        value = rawValue?.toStringValue();
         if (_repeatIndex == _template) {
           _fail(
             'Items of an NWList cannot open the app. Use the widget\'s '
@@ -623,11 +901,6 @@ class _WidgetReader {
           );
         }
     }
-    final values = object
-        .getField('values')
-        ?.toListValue()
-        ?.map((v) => v.toStringValue()!)
-        .toList();
     if (kind == ActionKind.cycle && (values == null || values.isEmpty)) {
       _fail('NWAction.cycle needs at least one value.');
     }
@@ -645,7 +918,7 @@ class _WidgetReader {
   ConditionIR _readCondition(DartObject object) {
     final kind = ConditionKind.values[_enumIndex(_field(object, 'kind'))];
     final key = _sub(_string(object, 'key')!);
-    _requireField(
+    final field = _requireField(
       key,
       'NWCondition.${kind.name}',
       types: kind == ConditionKind.isTrue || kind == ConditionKind.isFalse
@@ -654,7 +927,39 @@ class _WidgetReader {
           ? {FieldType.integer, FieldType.decimal}
           : null,
     );
-    return ConditionIR(kind, key, _string(object, 'value'));
+    final value = object.getField('value');
+    return ConditionIR(
+      kind,
+      key,
+      value == null || value.isNull
+          ? null
+          : _storedValue(value, field, 'NWCondition.${kind.name}'),
+    );
+  }
+
+  /// The text stored for a constant compared with, or saved into, [field].
+  /// Text is taken as it is; other constants must fit the field's type.
+  String _storedValue(DartObject value, FieldIR field, String usage) {
+    if (value.toStringValue() case final text?) return text;
+    final number = value.toDoubleValue() ?? value.toIntValue()?.toDouble();
+    final stored = switch (field.type) {
+      FieldType.integer when number != null =>
+        value.toIntValue()?.toString() ??
+            (usage.endsWith('greaterThan') ? '$number' : null),
+      FieldType.decimal when number != null => '$number',
+      FieldType.boolean => value.toBoolValue()?.toString(),
+      _ => null,
+    };
+    return stored ??
+        _fail(
+          '$usage(\'${field.key}\', ...) needs a value of type '
+          '${switch (field.type) {
+            FieldType.integer => 'int',
+            FieldType.decimal => 'double',
+            FieldType.boolean => 'bool',
+            _ => 'String',
+          }}, like the field.',
+        );
   }
 
   TextStyleIR _readTextStyle(DartObject object) {
@@ -714,7 +1019,7 @@ class _WidgetReader {
     _double(object, 'bottom') ?? 0,
   );
 
-  void _requireField(String key, String usage, {Set<FieldType>? types}) {
+  FieldIR _requireField(String key, String usage, {Set<FieldType>? types}) {
     // An NWList item template checks against its first item.
     final field =
         _fieldsByStorageKey[_repeatIndex == _template
@@ -729,17 +1034,19 @@ class _WidgetReader {
                 )
           ? ' `$key` repeats; use `$key#` inside NWRepeat or `${key}0`.'
           : '';
+      final similar = _closest(key, _fieldsByStorageKey.keys);
       _fail(
-        '$usage uses `$key`, which is not a declared field. Add it to '
-        '`fields:`, e.g. `NWField.string(\'$key\')`.$hint',
+        '$usage uses `$key`, which is not a declared field. '
+        '${similar != null ? 'Did you mean `$similar`?' : 'Add it to the class, e.g. `String $key = \'\';`.'}$hint',
       );
     }
     if (types != null && !types.contains(field.type)) {
       _fail(
         '$usage needs a field of type ${types.map((t) => t.name).join(' or ')}, but '
-        '`$key` is ${field.type.name}.',
+        '`$key` is ${field.type.name}.${types.contains(FieldType.image) ? ' Declare it as `NWImagePath $key = \'\';`.' : ''}',
       );
     }
+    return field;
   }
 
   String _sub(String value) => _repeatIndex == null || _repeatIndex == _template
@@ -795,4 +1102,46 @@ class _WidgetReader {
     }
     _fail('Expected an enum value.');
   }
+}
+
+/// Initializer of every variable in a file, by the offset of its name.
+class _InitializerVisitor extends RecursiveAstVisitor<void> {
+  final byNameOffset = <int, Expression>{};
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    if (node.initializer case final value?) {
+      byNameOffset[node.name.offset] = value;
+    }
+    super.visitVariableDeclaration(node);
+  }
+}
+
+/// The entry of [candidates] that [key] is most likely a typo of.
+String? _closest(String key, Iterable<String> candidates) {
+  String? best;
+  var bestDistance = key.length <= 3 ? 2 : (key.length ~/ 3) + 2;
+  for (final candidate in candidates) {
+    final distance = _editDistance(key.toLowerCase(), candidate.toLowerCase());
+    if (distance < bestDistance) {
+      best = candidate;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+int _editDistance(String a, String b) {
+  var previous = [for (var j = 0; j <= b.length; j++) j];
+  for (var i = 1; i <= a.length; i++) {
+    final current = [i];
+    for (var j = 1; j <= b.length; j++) {
+      final substitution = previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1);
+      final gap =
+          (previous[j] < current[j - 1] ? previous[j] : current[j - 1]) + 1;
+      current.add(substitution < gap ? substitution : gap);
+    }
+    previous = current;
+  }
+  return previous.last;
 }

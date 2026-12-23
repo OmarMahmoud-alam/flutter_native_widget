@@ -9,4 +9,5 @@ library;
 export 'package:flutter/widgets.dart' show Size, Widget;
 
 export 'dsl.dart';
+export 'src/runtime/preview.dart';
 export 'src/runtime/runtime.dart';

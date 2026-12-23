@@ -166,7 +166,7 @@ enum FNW {
   }
 
   static func resolve(_ template: String, _ v: [String: String]) -> String {
-    guard let regex = try? NSRegularExpression(pattern: "\\{([A-Za-z_][A-Za-z0-9_]*)\\}") else {
+    guard let regex = try? NSRegularExpression(pattern: "\\{([A-Za-z_][A-Za-z0-9_]*)(?::([^{}]+))?\\}") else {
       return template
     }
     let text = template as NSString
@@ -174,10 +174,33 @@ enum FNW {
     var last = 0
     for match in regex.matches(in: template, range: NSRange(location: 0, length: text.length)) {
       out += text.substring(with: NSRange(location: last, length: match.range.location - last))
-      out += v[text.substring(with: match.range(at: 1))] ?? ""
+      let value = v[text.substring(with: match.range(at: 1))] ?? ""
+      let format = match.range(at: 2)
+      out += format.location == NSNotFound ? value : formatted(value, text.substring(with: format))
       last = match.range.location + match.range.length
     }
     return out + text.substring(from: last)
+  }
+
+  /// `{key:format}`: `,`, `0.00` and `%` for numbers, else a date pattern.
+  static func formatted(_ value: String, _ pattern: String) -> String {
+    guard pattern.range(of: "^,?(0(\\.0+)?)?%?$", options: .regularExpression) != nil else {
+      guard let date = date(value) else { return value }
+      return format(date, pattern)
+    }
+    guard let number = Double(value), number.isFinite else { return value }
+    let percent = pattern.hasSuffix("%")
+    let decimals = pattern.contains(".") ? pattern.filter { $0 == "0" }.count - 1 : 0
+    let formatter = NumberFormatter()
+    formatter.locale = Locale(identifier: "en_US")
+    formatter.numberStyle = .decimal
+    formatter.roundingMode = .halfUp
+    formatter.minimumIntegerDigits = 1
+    formatter.usesGroupingSeparator = pattern.hasPrefix(",")
+    formatter.minimumFractionDigits = decimals
+    formatter.maximumFractionDigits = pattern == "," ? 2 : decimals
+    let text = formatter.string(from: NSNumber(value: percent ? number * 100 : number)) ?? value
+    return percent ? text + "%" : text
   }
 
   static func date(_ value: String?) -> Date? {

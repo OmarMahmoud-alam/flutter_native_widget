@@ -105,7 +105,7 @@ html[dir="rtl"] .pipeline .card:not(:last-child)::after { content: '←'; right:
         <a class="btn" href="examples.html"><span lang="ar">شوف الـ 18 مثال</span><span lang="en">See the 18 examples</span></a>
         <a class="btn" href="https://github.com/OmarMahmoud-alam/flutter_native_widget">GitHub</a>
       </div>
-      <div class="install"><code>flutter pub add flutter_native_widget</code></div>
+      <div class="install"><code>flutter pub add dev:flutter_native_widget_gen</code></div>
     </div>
     <figure class="collage" style="margin:0">
       <img src="img/android/counter.png" alt="Counter widget" width="452" height="588">
@@ -328,12 +328,12 @@ store.string(forKey: "fnw.Counter.count")</code></pre>
           <h3><span lang="ar">صور مرسومة بـ Flutter</span><span lang="en">Images drawn by Flutter</span></h3>
           <ol lang="ar">
             <li><code>renderChart(MyChart())</code> بيرسم أي Flutter widget ويحفظها PNG في الـ container المشترك.</li>
-            <li>مسار الملف بيتحفظ في الحقل (<code>NWField.image</code>).</li>
+            <li>مسار الملف بيتحفظ في الحقل (<code>NWImagePath</code>).</li>
             <li>الكود الـ native بيقرا الملف، وعلى أندرويد بيصغّره لحد 800px، ويعرضه في <code>NWImage</code>.</li>
           </ol>
           <ol lang="en">
             <li><code>renderChart(MyChart())</code> draws any Flutter widget and saves it as a PNG in the shared container.</li>
-            <li>The file path is saved into the field (<code>NWField.image</code>).</li>
+            <li>The file path is saved into the field (<code>NWImagePath</code>).</li>
             <li>Native code loads the file (downsampled to 800px on Android) and shows it in <code>NWImage</code>.</li>
           </ol>
         </div>
@@ -390,10 +390,10 @@ store.string(forKey: "fnw.Counter.count")</code></pre>
       <pre data-label="pubspec.yaml"><code class="language-yaml">dependencies:
   flutter:
     sdk: flutter
-  flutter_native_widget: ^0.1.0      # runtime + DSL
+  flutter_native_widget: ^0.2.0      # runtime + DSL
 
 dev_dependencies:
-  flutter_native_widget_gen: ^0.1.0  # generator + CLI
+  flutter_native_widget_gen: ^0.2.0  # generator + CLI
   build_runner: ^2.4.0</code></pre>
     </div>
   </div>
@@ -447,7 +447,7 @@ dev_dependencies:
 
 الـ DSL يقدر يرسمها؟
 ├── أيوه ← native (أخف، وبتتظبط مع dark mode والحجم)
-└── لأ   ← NWField.image + render&lt;Field&gt;() بأي Flutter widget</div>
+└── لأ   ← NWImagePath + render&lt;Field&gt;() بأي Flutter widget</div>
 <div class="tree" lang="en" dir="ltr">Does this part change every second or minute?
 ├── Yes, and it's a clock, date or timer  → NWClock / NWAnalogClock / NWDateText / NWTimer
 ├── Yes, and it's something else          → not possible; use a timeline every minute
@@ -459,7 +459,7 @@ dev_dependencies:
 
 Can the DSL draw it?
 ├── Yes → native (lighter, follows dark mode and size)
-└── No  → NWField.image + render&lt;Field&gt;() with any Flutter widget</div>
+└── No  → NWImagePath + render&lt;Field&gt;() with any Flutter widget</div>
   </div>
 </section>
 

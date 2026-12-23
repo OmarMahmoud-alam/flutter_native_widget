@@ -90,6 +90,21 @@ class NWSpacer extends NWNode {
 
 /// Text. `{key}` placeholders are replaced with field values natively,
 /// e.g. `'Count: {count}'`.
+///
+/// A format after a colon says how the value is written:
+///
+/// | Template          | Value      | Shows    |
+/// |-------------------|------------|----------|
+/// | `{steps:,}`       | 12500      | 12,500   |
+/// | `{price:0.00}`    | 3.5        | 3.50     |
+/// | `{price:,0.00}`   | 1234.5     | 1,234.50 |
+/// | `{progress:%}`    | 0.75       | 75%      |
+/// | `{progress:0.0%}` | 0.756      | 75.6%    |
+/// | `{at:HH:mm}`      | a DateTime | 18:30    |
+///
+/// Numbers are always written with Western digits, like the plain `{key}`.
+/// Date patterns are the ones of [NWDateText]. A value that is not a number
+/// (say `'—'` before the first save) is shown as it is.
 class NWText extends NWNode {
   final String text;
   final NWTextStyle style;
@@ -298,11 +313,84 @@ class NWTimer extends NWNode {
 }
 
 /// Makes [child] tappable.
+///
+/// For ordinary buttons use [NWButton.filled] or [NWButton.icon], which draw
+/// the background and the label themselves.
 class NWButton extends NWNode {
-  final NWNode child;
+  final NWNode? child;
   final NWAction action;
 
-  const NWButton({required this.child, required this.action});
+  /// Text of a [NWButton.filled]; may hold `{key}` placeholders.
+  final String? label;
+
+  /// Icon of a [NWButton.icon] (an `IconData` from `Icons`).
+  final Object? iconData;
+
+  /// SF Symbol used on iOS instead of the built-in mapping.
+  final String? sfSymbol;
+
+  /// Background color.
+  final NWColor? color;
+
+  /// Color of the label or icon.
+  final NWColor? foreground;
+
+  /// Text or icon size.
+  final double fontSize;
+  final double? width;
+  final double? height;
+  final double radius;
+
+  const NWButton({required NWNode this.child, required this.action})
+    : label = null,
+      iconData = null,
+      sfSymbol = null,
+      color = null,
+      foreground = null,
+      fontSize = 0,
+      width = null,
+      height = null,
+      radius = 0;
+
+  /// A rounded button with a text label:
+  ///
+  /// ```dart
+  /// NWButton.filled('+', action: NWAction.increment('count'))
+  /// ```
+  ///
+  /// Without a [width] it is as wide as its label.
+  const NWButton.filled(
+    String this.label, {
+    required this.action,
+    NWColor this.color = NWColor.accent,
+    NWColor this.foreground = NWColor.white,
+    this.fontSize = 16,
+    this.width,
+    double this.height = 36,
+    this.radius = 18,
+  }) : child = null,
+       iconData = null,
+       sfSymbol = null;
+
+  /// A round button with a Material icon:
+  ///
+  /// ```dart
+  /// NWButton.icon(Icons.skip_next, action: NWAction.callback('next'))
+  /// ```
+  const NWButton.icon(
+    Object this.iconData, {
+    required this.action,
+    NWColor this.color = NWColor.accent,
+    NWColor this.foreground = NWColor.white,
+    double size = 36,
+    double iconSize = 20,
+    this.sfSymbol,
+  }) : child = null,
+       label = null,
+       fontSize = iconSize,
+       width = size,
+       height = size,
+       radius = size / 2;
 }
 
 /// Shows [child] when [condition] holds, otherwise [orElse].
