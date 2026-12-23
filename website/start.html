@@ -97,14 +97,14 @@ html[dir="rtl"] .nout li > code:first-child { justify-self: end; }
   <div class="page-head">
     <div class="eyebrow"><span lang="ar">ابدأ</span><span lang="en">Get started</span></div>
     <h1><span lang="ar">أول widget ليك على الشاشة الرئيسية</span><span lang="en">Your first home screen widget</span></h1>
-    <p class="lead" lang="ar">في آخر الصفحة دي هيبقى عندك widget اسمها Counter على الشاشة الرئيسية. فيها رقم وزرارين + و −، والزراير بتشتغل من غير ما الأبليكيشن يفتح. هتاخد منك حوالي 10 دقايق.</p>
-    <p class="lead" lang="en">By the end of this page you'll have a Counter widget on your home screen: a number with + and − buttons that work without opening your app. It takes about 10 minutes.</p>
+    <p class="lead" lang="ar">في آخر الصفحة دي هيبقى عندك widget اسمها Counter على الشاشة الرئيسية. فيها رقم وزرارين + و −، والزراير بتشتغل من غير ما الأبليكيشن يفتح. هتاخد منك دقايق.</p>
+    <p class="lead" lang="en">By the end of this page you'll have a Counter widget on your home screen: a number with + and − buttons that work without opening your app. It takes a few minutes.</p>
   </div>
 
   <div class="wt-wrap" id="watch">
     <div id="walkthrough" aria-label="Walkthrough of the steps"></div>
-    <p class="muted small" style="margin:10px 4px 0" lang="ar">ده نفس الـ 6 خطوات اللي تحت، في دقيقة. الكلام اللي في الـ terminal هو اللي الأوامر بتطبعه فعلًا، وآخر مشهد تسجيل حقيقي من Android 15.</p>
-    <p class="muted small" style="margin:10px 4px 0" lang="en">The same six steps as below, in one minute. The terminal text is what the commands really print; the last scene is a real Android 15 recording.</p>
+    <p class="muted small" style="margin:10px 4px 0" lang="ar">العرض ده متسجّل قبل 0.2.0، وبيوريك الخطوات واحدة واحدة. دلوقتي <code>init</code> بيعمل أغلبها لوحده. الكلام اللي في الـ terminal هو اللي الأوامر بتطبعه فعلًا، وآخر مشهد تسجيل حقيقي من Android 15.</p>
+    <p class="muted small" style="margin:10px 4px 0" lang="en">Recorded before 0.2.0, it shows each step by hand. <code>init</code> now does most of them for you. The terminal text is what the commands really print; the last scene is a real Android 15 recording.</p>
   </div>
 
   <div class="layout">
@@ -112,12 +112,11 @@ html[dir="rtl"] .nout li > code:first-child { justify-self: end; }
       <b><span lang="ar">قبل ما تبدأ</span><span lang="en">Before you start</span></b>
       <a href="#before"><span lang="ar">المتطلبات والفكرة</span><span lang="en">Requirements and the idea</span></a>
       <b><span lang="ar">الخطوات</span><span lang="en">Steps</span></b>
-      <a href="#install"><span lang="ar">1. ثبّت الباكدجات</span><span lang="en">1. Install the packages</span></a>
-      <a href="#init"><span lang="ar">2. جهّز المشروع</span><span lang="en">2. Set up the project</span></a>
-      <a href="#write"><span lang="ar">3. اكتب الـ widget</span><span lang="en">3. Write the widget</span></a>
-      <a href="#generate"><span lang="ar">4. ولّد الكود</span><span lang="en">4. Generate the code</span></a>
-      <a href="#main"><span lang="ar">5. عدّل main</span><span lang="en">5. Update main</span></a>
-      <a href="#run"><span lang="ar">6. شغّل وجرّب</span><span lang="en">6. Run and try it</span></a>
+      <a href="#install"><span lang="ar">1. ثبّت وجهّز</span><span lang="en">1. Install and set up</span></a>
+      <a href="#write"><span lang="ar">2. الـ widget</span><span lang="en">2. The widget</span></a>
+      <a href="#generate"><span lang="ar">3. ولّد الكود</span><span lang="en">3. Generate the code</span></a>
+      <a href="#main"><span lang="ar">4. ابعت رقم</span><span lang="en">4. Send a number</span></a>
+      <a href="#run"><span lang="ar">5. شغّل وجرّب</span><span lang="en">5. Run and try it</span></a>
       <b><span lang="ar">بعد ما تخلّص</span><span lang="en">When you're done</span></b>
       <a href="#files"><span lang="ar">ملخص: إيه اللي اتغيّر</span><span lang="en">Recap: what changed</span></a>
       <a href="#data"><span lang="ar">ابعت داتا</span><span lang="en">Send data</span></a>
@@ -158,40 +157,18 @@ html[dir="rtl"] .nout li > code:first-child { justify-self: end; }
       <div class="steps">
         <div class="step block" id="install">
           <div class="txt">
-            <span class="touches"><span lang="ar">خطوة 1 من 6 · بتعدّل</span><span lang="en">Step 1 of 6 · edits</span> <code>pubspec.yaml</code></span>
-            <h3><span lang="ar">ثبّت الباكدجات</span><span lang="en">Install the packages</span></h3>
-            <p lang="ar">شغّل الأمرين دول في فولدر المشروع:</p>
-            <p lang="en">Run these two commands in your project folder:</p>
+            <span class="touches"><span lang="ar">خطوة 1 من 5 · مرة واحدة بس</span><span lang="en">Step 1 of 5 · only once</span></span>
+            <h3 id="init"><span lang="ar">ثبّت وجهّز</span><span lang="en">Install and set up</span></h3>
+            <p lang="ar">شغّل الأمرين دول في فولدر المشروع. <code>init</code> بيعمل الباقي كله: بيضيف الباكدجات، وبيعمل <code>lib/widgets.dart</code> فيه Counter جاهز، وبيشغّل الباكدج في <code>main()</code>، وبيجهّز أندرويد و iOS (من غير ما تفتح Xcode)، وبيولّد الكود.</p>
+            <p lang="en">Run these two commands in your project folder. <code>init</code> does the rest: adds the packages, creates <code>lib/widgets.dart</code> with a ready Counter, starts the package in <code>main()</code>, sets up Android and iOS (no Xcode needed) and generates the code.</p>
+            <p lang="ar">مش هتحتاج تشغّله تاني، حتى لو ضفت widgets جديدة. ومش بيمسح أي ملف كتبته.</p>
+            <p lang="en">You won't need it again, even when you add more widgets. It never replaces a file you wrote.</p>
           </div>
           <div class="stack">
-<pre data-label="terminal"><code class="language-bash">flutter pub add flutter_native_widget
-flutter pub add dev:flutter_native_widget_gen dev:build_runner</code></pre>
-            <div class="check" lang="ar"><b>✓ اتأكد:</b> في <code>pubspec.yaml</code> هتلاقي الـ 3 باكدجات دول (الأرقام ممكن تختلف عندك):</div>
-            <div class="check" lang="en"><b>✓ Check:</b> your <code>pubspec.yaml</code> now lists these three packages (your versions may differ):</div>
-<pre data-label="pubspec.yaml"><code class="language-yaml">dependencies:
-  flutter_native_widget: ^0.1.0      # used by your app while it runs
-
-dev_dependencies:
-  flutter_native_widget_gen: ^0.1.0  # the generator, build time only
-  build_runner: ^2.4.0               # runs the generator</code></pre>
-            <p class="muted small" lang="ar"><b>ليه واحدة بس في dependencies؟</b> لأنها الوحيدة اللي الأبليكيشن بيستخدمها وهو شغّال. التانيين بيشتغلوا على جهازك بس. ومش محتاج تضيف <code>home_widget</code>، لأنه بييجي لوحده.</p>
-            <p class="muted small" lang="en"><b>Why only one in dependencies?</b> It's the only one your app uses while running; the other two only run on your machine. You don't need to add <code>home_widget</code>: it comes along.</p>
-          </div>
-        </div>
-
-        <div class="step block" id="init">
-          <div class="txt">
-            <span class="touches"><span lang="ar">خطوة 2 من 6 · مرة واحدة بس</span><span lang="en">Step 2 of 6 · only once</span></span>
-            <h3><span lang="ar">جهّز المشروع</span><span lang="en">Set up the project</span></h3>
-            <p lang="ar">iOS محتاج "Widget Extension" (target منفصل جوه مشروع Xcode) علشان يعرض widgets. الأمر ده بيعمله وبيربطه بالأبليكيشن، بدل ما تعمل ده بإيدك في Xcode. وعلى أندرويد بيجهّز الملفات بس. <b>مش محتاج تعدّل أي حاجة بعده.</b></p>
-            <p lang="en">iOS needs a "Widget Extension" (a separate target in the Xcode project) to show widgets. This command creates and connects it so you don't click through Xcode. On Android it only prepares files. <b>You don't need to edit anything afterwards.</b></p>
-            <p lang="ar">مش هتحتاج تشغّله تاني، حتى لو ضفت widgets جديدة.</p>
-            <p lang="en">You won't run it again, even when you add more widgets.</p>
-          </div>
-          <div class="stack">
-<pre data-label="terminal"><code class="language-bash">dart run flutter_native_widget_gen init</code></pre>
-            <div class="check" lang="ar"><b>✓ اتأكد:</b> هيطبع <code>Created flutter_native_widget.yaml</code>، وبعده قايمة بالملفات اللي اتعدّلت، وفي الآخر <code>Done.</code> وهتلاقي فولدر جديد اسمه <code>ios/FNWWidgets/</code>.</div>
-            <div class="check" lang="en"><b>✓ Check:</b> it prints <code>Created flutter_native_widget.yaml</code>, a list of updated files and <code>Done.</code>, and there's a new <code>ios/FNWWidgets/</code> folder.</div>
+<pre data-label="terminal"><code class="language-bash">flutter pub add dev:flutter_native_widget_gen
+dart run flutter_native_widget_gen init</code></pre>
+            <div class="check" lang="ar"><b>✓ اتأكد:</b> هتلاقي <code>lib/widgets.dart</code> و <code>lib/widgets.fnw.dart</code> وفولدر <code>ios/FNWWidgets/</code>، و <code>initializeHomeWidgets()</code> جوه <code>main()</code>. لو شكل <code>main()</code> عندك مش مألوف، هيطبعلك السطور اللي تضيفها بإيدك.</div>
+            <div class="check" lang="en"><b>✓ Check:</b> you have <code>lib/widgets.dart</code>, <code>lib/widgets.fnw.dart</code> and an <code>ios/FNWWidgets/</code> folder, and <code>main()</code> calls <code>initializeHomeWidgets()</code>. If your <code>main()</code> is unusual, it prints the lines to add yourself.</div>
             <details class="more-info">
               <summary><span lang="ar">إيه اللي جوه <code>flutter_native_widget.yaml</code>؟</span><span lang="en">What's in <code>flutter_native_widget.yaml</code>?</span></summary>
 <pre data-label="flutter_native_widget.yaml (created)"><code class="language-yaml"># flutter_native_widget settings.
@@ -211,73 +188,66 @@ ios:
 
         <div class="step block" id="write">
           <div class="txt">
-            <span class="touches"><span lang="ar">خطوة 3 من 6 · ملف جديد</span><span lang="en">Step 3 of 6 · new file</span> <code>lib/widgets.dart</code></span>
-            <h3><span lang="ar">اكتب الـ widget</span><span lang="en">Write the widget</span></h3>
-            <p lang="ar">اعمل ملف جديد اسمه <code>lib/widgets.dart</code> وانسخ فيه الكود ده. الـ <code>displayName</code> و <code>description</code> هما اللي بيظهروا في قايمة الـ widgets، و <code>sizes</code> المقاسات المسموحة. وفيه 6 أجزاء مترقّمة في التعليقات:</p>
-            <p lang="en">Create <code>lib/widgets.dart</code> and paste this in. <code>displayName</code> and <code>description</code> show in the widget picker, and <code>sizes</code> lists the allowed sizes. It has six parts, numbered in the comments:</p>
+            <span class="touches"><span lang="ar">خطوة 2 من 5 · عدّل فيه براحتك</span><span lang="en">Step 2 of 5 · yours to edit</span> <code>lib/widgets.dart</code></span>
+            <h3><span lang="ar">الـ widget</span><span lang="en">The widget</span></h3>
+            <p lang="ar">ده الملف اللي <code>init</code> عمله. فيه 4 أجزاء مترقّمة في التعليقات:</p>
+            <p lang="en">This is the file <code>init</code> made. It has four parts, numbered in the comments:</p>
             <ol class="parts" lang="ar">
-              <li><b>الـ import</b> بتاع الباكدج.</li>
-              <li><b>سطر <code>part</code>:</b> بيشاور على ملف هيتعمل في الخطوة الجاية. لازم يبقى بنفس اسم ملفك وآخره <code>.fnw.dart</code>.</li>
-              <li><b><code>fields</code>:</b> الداتا اللي بتتغير. لما تكتب <code>{count}</code> جوه نص، بتتبدّل بقيمة الحقل.</li>
-              <li><b><code>layout</code>:</b> شكل الـ widget. لازم يبقى ثابت (<code>const</code>)، فمينفعش تحط فيه متغيرات.</li>
-              <li><b><code>onTap</code>:</b> بيحصل إيه لما تدوس على الـ widget نفسها. هنا بيفتح الأبليكيشن بس. الـ <code>'/counter'</code> بيتبعت للأبليكيشن لو حبيت تستخدمه، ومش لازم يكون عندك route بالاسم ده.</li>
-              <li><b><code>class Counter {}</code>:</b> فاضية بس <b>لازم تبقى موجودة</b>. هتعرف ليه في خطوة 4.</li>
+              <li><b>سطر <code>part</code>:</b> بيشاور على الملف المتولّد. لازم يبقى بنفس اسم ملفك وآخره <code>.fnw.dart</code>.</li>
+              <li><b><code>layout</code>:</b> شكل الـ widget. لما تكتب <code>{count}</code> جوه نص، بتتبدّل بالقيمة. لازم يبقى ثابت (<code>const</code>).</li>
+              <li><b>الزراير:</b> بتغيّر الرقم من غير ما الأبليكيشن يفتح.</li>
+              <li><b>الـ class:</b> المتغيرات اللي جواها هي داتا الـ widget، والقيمة اللي بعد <code>=</code> بتظهر لحد ما تبعت غيرها.</li>
             </ol>
             <ol class="parts" lang="en">
-              <li><b>The import</b> of the package.</li>
-              <li><b>The <code>part</code> line</b>: points to a file created in the next step. Must match your file name, ending in <code>.fnw.dart</code>.</li>
-              <li><b><code>fields</code></b>: the data that changes. <code>{count}</code> in text is replaced by the field's value.</li>
-              <li><b><code>layout</code></b>: what it looks like. Must be fixed (<code>const</code>): no variables.</li>
-              <li><b><code>onTap</code></b>: what happens when the widget itself is tapped. Here it just opens your app; <code>'/counter'</code> is passed along in case you want it, and you don't need a route with that name.</li>
-              <li><b><code>class Counter {}</code></b>: empty, but <b>required</b>. Step 4 explains why.</li>
+              <li><b>The <code>part</code> line</b>: points to the generated file. Must match your file name, ending in <code>.fnw.dart</code>.</li>
+              <li><b><code>layout</code></b>: what it looks like. <code>{count}</code> in text is replaced by the value. Must be fixed (<code>const</code>).</li>
+              <li><b>The buttons</b>: change the number without opening the app.</li>
+              <li><b>The class</b>: its variables are the widget's data. The value after <code>=</code> shows until you save another one.</li>
             </ol>
           </div>
           <div class="stack">
-<pre data-label="lib/widgets.dart"><code class="language-dart">// ① The DSL
-import 'package:flutter_native_widget/flutter_native_widget.dart';
+<pre data-label="lib/widgets.dart"><code class="language-dart">import 'package:flutter_native_widget/flutter_native_widget.dart';
 
-// ② The generated file. Must match this file's name.
+// ① The generated file. Must match this file's name.
 part 'widgets.fnw.dart';
 
 @HomeScreenWidget(
   displayName: 'Counter',                  // shown in the widget picker
   description: 'Tap + and − right on the home screen',
-  sizes: [NWSize.small],
-  // ③ Data that changes
-  fields: [NWField.integer('count')],
-  // ④ What it looks like (const)
+  // ② What it looks like (const)
   layout: NWColumn(
     mainAxisAlignment: NWMainAxisAlignment.spaceBetween,
     children: [
-      NWText('Counter', style: NWTextStyle(size: 13, color: NWColor.secondaryLabel)),
+      NWText('Counter', style: NWTextStyle(color: NWColor.secondaryLabel)),
       NWText('{count}', style: NWTextStyle(size: 44, weight: NWFontWeight.bold)),
+      // ③ Buttons
       NWRow(spacing: 12, children: [
-        NWButton(action: NWAction.decrement('count', min: 0), child: NWText('−')),
-        NWButton(action: NWAction.increment('count', max: 99), child: NWText('+')),
+        NWButton.filled('−', action: NWAction.decrement('count', min: 0)),
+        NWButton.filled('+', action: NWAction.increment('count')),
       ]),
     ],
   ),
-  // ⑤ Tapping the widget itself opens your app
-  onTap: NWAction.openApp('/counter'),
 )
-// ⑥ The name. Becomes CounterWidget after generating.
-class Counter {}</code></pre>
-            <div class="check" lang="ar"><b>✓ اتأكد:</b> الـ IDE هيعلّم بالأحمر على سطر <code>part</code>. <b>ده طبيعي</b>، لأن الملف ده لسه ماتعملش، والأحمر هيختفي في الخطوة الجاية.</div>
-            <div class="check" lang="en"><b>✓ Check:</b> your IDE underlines the <code>part</code> line in red. <b>That's expected</b>: that file doesn't exist yet. It goes away in the next step.</div>
+// ④ The data. Counter becomes CounterWidget after generating.
+class Counter {
+  int count = 0;
+}</code></pre>
+            <div class="note" lang="ar"><b>عايز تبدأ من شكل تاني؟</b> شغّل <code>dart run flutter_native_widget_gen add tasks</code>. الجاهز: <code>counter</code> <code>clock</code> <code>countdown</code> <code>photo</code> <code>progress</code> <code>quote</code> <code>tasks</code> <code>weather</code>.</div>
+            <div class="note" lang="en"><b>Want to start from something else?</b> Run <code>dart run flutter_native_widget_gen add tasks</code>. Ready-made: <code>counter</code> <code>clock</code> <code>countdown</code> <code>photo</code> <code>progress</code> <code>quote</code> <code>tasks</code> <code>weather</code>.</div>
           </div>
         </div>
 
         <div class="step block" id="generate">
           <div class="txt">
-            <span class="touches"><span lang="ar">خطوة 4 من 6 · بيتعمل لوحده</span><span lang="en">Step 4 of 6 · generated for you</span></span>
+            <span class="touches"><span lang="ar">خطوة 3 من 5 · بعد كل تعديل</span><span lang="en">Step 3 of 5 · after every change</span></span>
             <h3><span lang="ar">ولّد الكود</span><span lang="en">Generate the code</span></h3>
-            <p lang="ar">الأمر ده بيقرا <code>lib/widgets.dart</code>، ويكتب الكود الـ native لأندرويد و iOS، ويكتب ملفين Dart جداد.</p>
-            <p lang="en">This reads <code>lib/widgets.dart</code> and writes the native Android and iOS code plus two new Dart files.</p>
+            <p lang="ar">الأمر ده بيقرا <code>lib/widgets.dart</code>، ويكتب الكود الـ native لأندرويد و iOS، ويكتب ملفين Dart. <code>init</code> شغّله أول مرة، وانت بتشغّله بعد كل تعديل.</p>
+            <p lang="en">This reads <code>lib/widgets.dart</code> and writes the native Android and iOS code plus two Dart files. <code>init</code> ran it the first time; you run it after each change.</p>
           </div>
           <div class="stack">
 <pre data-label="terminal"><code class="language-bash">dart run build_runner build</code></pre>
-            <div class="check" lang="ar"><b>✓ اتأكد:</b> هيطبع في الآخر سطر بيبدأ بـ <code>Built with build_runner</code>، وهتلاقي ملفين جداد هما <code>lib/widgets.fnw.dart</code> و <code>lib/home_widgets.g.dart</code>، والأحمر اختفى.</div>
-            <div class="check" lang="en"><b>✓ Check:</b> it ends with a line starting <code>Built with build_runner</code>, two new files exist (<code>lib/widgets.fnw.dart</code> and <code>lib/home_widgets.g.dart</code>), and the red underline is gone.</div>
+            <div class="check" lang="ar"><b>✓ اتأكد:</b> هيطبع في الآخر سطر بيبدأ بـ <code>Built with build_runner</code>، ومفيش أحمر في الـ IDE.</div>
+            <div class="check" lang="en"><b>✓ Check:</b> it ends with a line starting <code>Built with build_runner</code> and your IDE shows no red underline.</div>
             <div class="note" lang="ar"><b>كل ما تغيّر شكل widget</b> شغّل الأمر ده تاني، أو سيب <code>dart run build_runner watch</code> شغّال. وبعدها اعمل build كامل للأبليكيشن، لأن الـ hot reload مابيوصلش للكود الـ native.</div>
             <div class="note" lang="en"><b>Whenever you change a widget</b>, run it again (or keep <code>dart run build_runner watch</code> running), then fully rebuild the app: hot reload doesn't reach native code.</div>
           </div>
@@ -291,16 +261,17 @@ class Counter {}</code></pre>
           <div class="nsrc">
             <div class="ntag"><span lang="ar">انت بتكتب</span><span lang="en">You write</span> · lib/widgets.dart</div>
 <pre><code class="language-dart">@HomeScreenWidget(
-  fields: [NWField.integer('count')],
   layout: …,
 )
-class Counter {}</code></pre>
+class Counter {
+  int count = 0;
+}</code></pre>
           </div>
           <div class="narrow"><b>↓</b><span>dart run build_runner build</span><b>↓</b></div>
           <div class="nout">
             <div class="ntag"><span lang="ar">بيتولّد لوحده</span><span lang="en">Generated for you</span></div>
             <ul>
-              <li><code>CounterWidget</code><span lang="ar">في <code>lib/widgets.fnw.dart</code>: <code>save</code> و <code>read</code> و <code>clear</code> و <code>update</code></span><span lang="en">in <code>lib/widgets.fnw.dart</code>: <code>save</code>, <code>read</code>, <code>clear</code>, <code>update</code></span></li>
+              <li><code>CounterWidget</code><span lang="ar">في <code>lib/widgets.fnw.dart</code>: <code>save</code> و <code>edit</code> و <code>read</code> و <code>watch</code> و <code>clear</code> و <code>preview</code></span><span lang="en">in <code>lib/widgets.fnw.dart</code>: <code>save</code>, <code>edit</code>, <code>read</code>, <code>watch</code>, <code>clear</code>, <code>preview</code></span></li>
               <li><code>CounterData</code><span lang="ar">اللي <code>read()</code> بترجّعه، وفيه <code>count</code></span><span lang="en">what <code>read()</code> returns, with <code>count</code></span></li>
               <li><code>CounterWidgetProvider</code><span lang="ar">الـ widget على أندرويد</span><span lang="en">the Android widget</span></li>
               <li><code>FNWCounterWidget</code><span lang="ar">الـ widget على iOS</span><span lang="en">the iOS widget</span></li>
@@ -329,41 +300,35 @@ class Counter {}</code></pre>
 
         <div class="step block" id="main">
           <div class="txt">
-            <span class="touches"><span lang="ar">خطوة 5 من 6 · بتعدّل</span><span lang="en">Step 5 of 6 · edits</span> <code>lib/main.dart</code></span>
-            <h3><span lang="ar">عدّل <code>lib/main.dart</code></span><span lang="en">Update <code>lib/main.dart</code></span></h3>
-            <p lang="ar">هتعمل حاجتين في الملف ده:</p>
-            <p lang="en">Two changes in this file:</p>
-            <ol class="parts" lang="ar">
-              <li><b>شغّل الباكدج:</b> ضيف السطور اللي عليها <code>← add</code>، وغيّر <code>void main()</code> لـ <code>Future&lt;void&gt; main() async</code>. الـ <code>initializeHomeWidgets()</code> اتعملت في خطوة 4، ولازم تتنادى قبل <code>runApp</code>.</li>
-              <li><b>زرار يبعت رقم للـ widget:</b> ضيف <code>import 'widgets.dart';</code> فوق جنب الـ imports التانية، وحط الزرار ده جوه أي <code>build()</code>. في مشروع <code>flutter create</code> حطه تحت الـ <code>Text</code> اللي في <code>MyHomePage</code>.</li>
-            </ol>
-            <ol class="parts" lang="en">
-              <li><b>Start the package:</b> add the lines marked <code>← add</code> and change <code>void main()</code> to <code>Future&lt;void&gt; main() async</code>. <code>initializeHomeWidgets()</code> was generated in step 4; call it before <code>runApp</code>.</li>
-              <li><b>A button that sends a number to the widget:</b> add <code>import 'widgets.dart';</code> at the top with the other imports, and put this button inside any <code>build()</code>. In a <code>flutter create</code> app, put it under the <code>Text</code> widgets in <code>MyHomePage</code>.</li>
-            </ol>
+            <span class="touches"><span lang="ar">خطوة 4 من 5 · بتعدّل</span><span lang="en">Step 4 of 5 · edits</span> <code>lib/main.dart</code></span>
+            <h3><span lang="ar">ابعت رقم من الأبليكيشن</span><span lang="en">Send a number from the app</span></h3>
+            <p lang="ar">ضيف <code>import 'widgets.dart';</code> فوق، وحط السطرين دول في قايمة <code>children:</code> جوه أي <code>build()</code>. في مشروع <code>flutter create</code> حطهم تحت الـ <code>Text</code> اللي في <code>MyHomePage</code>.</p>
+            <p lang="en">Add <code>import 'widgets.dart';</code> at the top, and put these in a <code>children:</code> list inside any <code>build()</code>. In a <code>flutter create</code> app, put them under the <code>Text</code> widgets in <code>MyHomePage</code>.</p>
+            <p lang="ar"><code>preview()</code> بيوريك شكل الـ widget جوه الأبليكيشن، وبيتحدّث مع الـ hot reload لو <code>build_runner watch</code> شغّال.</p>
+            <p lang="en"><code>preview()</code> shows the widget inside your app and follows hot reload while <code>build_runner watch</code> is running.</p>
           </div>
           <div class="stack">
-<pre data-label="lib/main.dart · 1. start the package"><code class="language-dart">import 'package:flutter/material.dart';
-import 'home_widgets.g.dart';                   // ← add
-import 'widgets.dart';                          // ← add (for CounterWidget)
-
-Future&lt;void&gt; main() async {                    // ← was: void main() {
-  WidgetsFlutterBinding.ensureInitialized();    // ← add
-  await initializeHomeWidgets();                // ← add
-  runApp(const MyApp());
-}</code></pre>
-<p class="small" lang="ar">وبعدين جوه <code>build()</code> بتاعة <code>MyHomePage</code>، تحت الـ <code>Text</code>. الفاصلة اللي في الآخر علشان الزرار بيتحط جوه قايمة <code>children:</code>.</p>
-<p class="small" lang="en">Then inside <code>MyHomePage</code>'s <code>build()</code>, under the <code>Text</code> widgets. The trailing comma is there because it goes inside a <code>children:</code> list.</p>
-<pre data-label="lib/main.dart · 2. inside MyHomePage's build(), in children:"><code class="language-dart">ElevatedButton(
+<pre data-label="lib/main.dart · inside children:"><code class="language-dart">ElevatedButton(
   onPressed: () =&gt; CounterWidget.save(count: 5),
   child: const Text('Set the widget to 5'),
-),</code></pre>
+),
+CounterWidget.preview(),</code></pre>
+<details class="more-info">
+              <summary><span lang="ar">إيه اللي <code>init</code> عمله في <code>main()</code>؟</span><span lang="en">What did <code>init</code> do to <code>main()</code>?</span></summary>
+<pre data-label="lib/main.dart"><code class="language-dart">import 'home_widgets.g.dart';
+
+Future&lt;void&gt; main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeHomeWidgets();
+  runApp(const MyApp());
+}</code></pre>
+            </details>
           </div>
         </div>
 
         <div class="step block" id="run">
           <div class="txt">
-            <span class="touches"><span lang="ar">خطوة 6 من 6</span><span lang="en">Step 6 of 6</span></span>
+            <span class="touches"><span lang="ar">خطوة 5 من 5</span><span lang="en">Step 5 of 5</span></span>
             <h3><span lang="ar">شغّل وجرّب</span><span lang="en">Run and try it</span></h3>
             <ol class="parts" lang="ar">
               <li>شغّل الأبليكيشن بـ <code>flutter run</code>.</li>
@@ -409,9 +374,9 @@ await HomeWidget.requestPinWidget(qualifiedAndroidName: spec.androidProvider);</
               <p lang="ar">بإيدك، زي أي كود Flutter عادي.</p><p lang="en">By hand, like any Flutter code.</p></div>
             </div>
             <ul class="files">
-              <li><code>pubspec.yaml</code><span lang="ar">بتضيف فيه الباكدجات (خطوة 1)</span><span lang="en">add the packages (step 1)</span></li>
-              <li><code>lib/widgets.dart</code><span lang="ar">شكل الـ widgets بتاعتك (خطوة 3). الاسم ده مجرد مثال، وممكن تسميه أي اسم</span><span lang="en">what your widgets look like (step 3); this name is just an example</span></li>
-              <li><code>lib/main.dart</code><span lang="ar">بتشغّل فيه الباكدج وبتضيف زرار (خطوة 5)</span><span lang="en">starts the package and adds a button (step 5)</span></li>
+              <li><code>pubspec.yaml</code><span lang="ar">الباكدجات (<code>init</code> بيضيفها)</span><span lang="en">the packages (added by <code>init</code>)</span></li>
+              <li><code>lib/widgets.dart</code><span lang="ar">شكل الـ widgets بتاعتك (خطوة 2). الاسم ده مجرد مثال، وممكن تسميه أي اسم</span><span lang="en">what your widgets look like (step 2); this name is just an example</span></li>
+              <li><code>lib/main.dart</code><span lang="ar"><code>init</code> بيشغّل فيه الباكدج، وانت بتضيف زرار (خطوة 4)</span><span lang="en"><code>init</code> starts the package; you add a button (step 4)</span></li>
             </ul>
           </div>
 
@@ -452,32 +417,39 @@ await HomeWidget.requestPinWidget(qualifiedAndroidName: spec.androidProvider);</
 
       <div class="block" id="data">
         <h2><span lang="ar">ابعت داتا للـ widget</span><span lang="en">Send data to the widget</span></h2>
-        <p class="sub" lang="ar">لكل widget بيتولّد class اسمه <code>&lt;Name&gt;Widget</code>، ونوع كل باراميتر فيه (<code>int</code> و <code>String</code>…) بيتحدد من الحقل بتاعه.</p>
-        <p class="sub" lang="en">Each widget gets a generated <code>&lt;Name&gt;Widget</code> class; each parameter's type (<code>int</code>, <code>String</code>…) comes from its field.</p>
+        <p class="sub" lang="ar">لكل widget بيتولّد class اسمه <code>&lt;Name&gt;Widget</code>، ونوع كل باراميتر فيه (<code>int</code> و <code>String</code>…) بيتحدد من المتغير اللي في الـ class.</p>
+        <p class="sub" lang="en">Each widget gets a generated <code>&lt;Name&gt;Widget</code> class; each parameter's type (<code>int</code>, <code>String</code>…) comes from the variable in your class.</p>
         <div class="two">
 <pre><code class="language-dart">// Write values and redraw
 await CounterWidget.save(count: 5);
+
+// Read, change, save
+await CounterWidget.edit((d) =&gt; d.count += 10);
 
 // Write without redrawing yet (batch several saves)
 await CounterWidget.save(count: 6, update: false);
 await CounterWidget.update();
 
-// Read (falls back to the field's initial value)
+// Read (falls back to the value in the class)
 final data = await CounterWidget.read();
 print(data.count);
 
-// Remove everything this widget stored
+// A Stream for StreamBuilder
+CounterWidget.watch();
+
+// Back to the first value: one variable, or all
+await CounterWidget.clear(count: true);
 await CounterWidget.clear();</code></pre>
           <div class="table-wrap">
             <table>
-              <tr><th><span lang="ar">الحقل</span><span lang="en">Field</span></th><th><span lang="ar">النوع في Dart</span><span lang="en">Dart type</span></th></tr>
-              <tr><td><code>NWField.string('title')</code></td><td><code>String</code></td></tr>
-              <tr><td><code>NWField.integer('count')</code></td><td><code>int</code></td></tr>
-              <tr><td><code>NWField.decimal('progress')</code></td><td><code>double</code></td></tr>
-              <tr><td><code>NWField.boolean('done')</code></td><td><code>bool</code></td></tr>
-              <tr><td><code>NWField.dateTime('at')</code></td><td><code>DateTime</code></td></tr>
-              <tr><td><code>NWField.image('cover')</code></td><td><span lang="ar">مسار ملف. ولحقل اسمه <code>cover</code> بيتولّد <code>renderCover(widget, size: …)</code> بيرسم أي Flutter widget صورة (الـ <code>size</code> اختياري، والافتراضي 300×150)</span><span lang="en">a file path; for a field named <code>cover</code> you also get <code>renderCover(widget, size: …)</code>, which draws any Flutter widget to an image (<code>size</code> is optional, default 300×150)</span></td></tr>
-              <tr><td><code>NWField.string('title', repeat: 4)</code></td><td><code>List&lt;String&gt;</code> <span lang="ar">(بيتخزن <code>title0..title3</code>)</span><span lang="en">(stored as <code>title0..title3</code>)</span></td></tr>
+              <tr><th><span lang="ar">المتغير</span><span lang="en">Variable</span></th><th><span lang="ar">في النص</span><span lang="en">In text</span></th></tr>
+              <tr><td><code>String title = '';</code></td><td><code>{title}</code></td></tr>
+              <tr><td><code>int steps = 0;</code></td><td><code>{steps:,}</code> → <code>12,500</code></td></tr>
+              <tr><td><code>double done = 0;</code></td><td><code>{done:%}</code> → <code>75%</code></td></tr>
+              <tr><td><code>bool liked = false;</code></td><td><code>NWIf(NWCondition.isTrue('liked'))</code></td></tr>
+              <tr><td><code>DateTime? at;</code></td><td><code>{at:HH:mm}</code> → <code>18:30</code></td></tr>
+              <tr><td><code>NWImagePath cover = '';</code></td><td><span lang="ar">مسار ملف. ولمتغير اسمه <code>cover</code> بيتولّد <code>renderCover(widget, size: …)</code> بيرسم أي Flutter widget صورة (الـ <code>size</code> اختياري، والافتراضي 300×150)</span><span lang="en">a file path; for a variable named <code>cover</code> you also get <code>renderCover(widget, size: …)</code>, which draws any Flutter widget to an image (<code>size</code> is optional, default 300×150)</span></td></tr>
+              <tr><td><code>List&lt;String&gt; titles = [];</code></td><td><code>{titles#}</code> <span lang="ar">جوه <code>NWRepeat</code> أو <code>NWList</code>، وهي اللي بتحدد الطول</span><span lang="en">inside <code>NWRepeat</code> or <code>NWList</code>, which sets the length</span></td></tr>
             </table>
           </div>
         </div>
@@ -493,7 +465,7 @@ await CounterWidget.clear();</code></pre>
 <pre><code class="language-dart">NWAction.increment('count', max: 99)
 NWAction.decrement('count', min: 0)
 NWAction.toggle('done0')
-NWAction.set('glasses', '0')
+NWAction.set('glasses', 0)
 NWAction.cycle('cup', ['250 ml', '330 ml', '500 ml'])</code></pre>
             <p class="muted small" style="margin-top:10px"><a href="examples.html#Counter">Counter</a> · <a href="examples.html#Tasks">Tasks</a> · <a href="examples.html#Water">Water</a></p>
           </div>
@@ -519,8 +491,9 @@ Future&lt;void&gt; onMusicButton(WidgetEvent event) async {
           </div>
           <div class="card">
             <h3><span lang="ar">أي Flutter widget كصورة</span><span lang="en">Any Flutter widget as an image</span></h3>
-<pre><code class="language-dart">fields: [NWField.image('chart')],
-layout: NWImage(field: 'chart'),
+<pre><code class="language-dart">layout: NWImage(field: 'chart'),
+
+class Steps { NWImagePath chart = ''; }
 
 await StepsWidget.renderChart(
   MyChart(steps),
@@ -574,7 +547,8 @@ circularLayout: NWAnalogClock(size: 64),</code></pre>
 
       <div class="block" id="cli">
         <h2>CLI</h2>
-<pre data-label="terminal"><code class="language-bash">dart run flutter_native_widget_gen init     # one-time project setup
+<pre data-label="terminal"><code class="language-bash">dart run flutter_native_widget_gen init     # one-time setup, does everything
+dart run flutter_native_widget_gen add      # ready-made widgets, e.g. add tasks
 dart run flutter_native_widget_gen sync     # rewrite native code from the last build
 dart run flutter_native_widget_gen doctor   # check that everything is wired up
 dart run flutter_native_widget_gen clean    # remove everything it added</code></pre>
@@ -587,12 +561,12 @@ dart run flutter_native_widget_gen clean    # remove everything it added</code><
           <p lang="ar">فيه 3 أسباب، راجعهم بالترتيب ده:</p>
           <p lang="en">Three causes, in this order:</p>
           <ol lang="ar">
-            <li>نسيت <code>class Counter {}</code> بعد قفلة الـ annotation <code>)</code>. الـ annotation لازم تبقى على class.</li>
+            <li>نسيت <code>class Counter</code> بعد قفلة الـ annotation <code>)</code>. الـ annotation لازم تبقى على class.</li>
             <li>ماشغّلتش <code>dart run build_runner build</code>، أو شغّلته قبل ما تحفظ الملف.</li>
             <li>السطر <code>part 'widgets.fnw.dart';</code> مش موجود، أو الاسم اللي فيه مش نفس اسم ملفك.</li>
           </ol>
           <ol lang="en">
-            <li>You forgot <code>class Counter {}</code> after the annotation's closing <code>)</code>. The annotation must sit on a class.</li>
+            <li>You forgot <code>class Counter</code> after the annotation's closing <code>)</code>. The annotation must sit on a class.</li>
             <li>You haven't run <code>dart run build_runner build</code> (or ran it before saving).</li>
             <li><code>part 'widgets.fnw.dart';</code> is missing or doesn't match your file name.</li>
           </ol>

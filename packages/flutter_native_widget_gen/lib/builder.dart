@@ -133,6 +133,27 @@ class _NativeBuilder implements Builder {
     );
 
     if (!sync || buildStep.inputId.package != _rootPackage(root)) return;
+    // A file that could not be read (a syntax error, say) has no IR. Writing
+    // the native code now would delete everything its widgets need.
+    final read = {for (final id in ids) id.path};
+    final broken = [
+      for (final file in Directory(
+        p.join(root, 'lib'),
+      ).listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.dart'))
+          if (p.url.joinAll(p.split(p.relative(file.path, from: root)))
+              case final path
+              when !read.contains(p.url.setExtension(path, '.fnw.json')) &&
+                  _declaration.hasMatch(file.readAsStringSync()))
+            path,
+    ];
+    if (broken.isNotEmpty) {
+      log.warning(
+        'flutter_native_widget: native code left as it was, because the '
+        'widgets in ${broken.join(', ')} have errors.',
+      );
+      return;
+    }
     saveIrCache(root, libraries);
     final report = syncNative(libraries, config);
     if (report.changed) {
@@ -142,6 +163,11 @@ class _NativeBuilder implements Builder {
       log.warning('flutter_native_widget: $warning');
     }
   }
+
+  static final _declaration = RegExp(
+    r'^\s*@HomeScreenWidget\(',
+    multiLine: true,
+  );
 
   String? _rootPackage(String root) {
     final pubspec = File(p.join(root, 'pubspec.yaml'));

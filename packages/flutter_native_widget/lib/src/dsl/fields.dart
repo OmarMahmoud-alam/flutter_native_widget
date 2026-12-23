@@ -1,6 +1,20 @@
+/// The type of an image variable in a widget class: the path of an image file
+/// in widget storage.
+///
+/// ```dart
+/// @HomeScreenWidget(layout: NWImage(field: 'cover'))
+/// class NowPlaying {
+///   NWImagePath cover = '';
+/// }
+/// ```
+typedef NWImagePath = String;
+
 enum NWFieldType { string, integer, decimal, boolean, dateTime, image }
 
 /// A piece of data the app writes and the widget shows.
+///
+/// Most widgets do not need this: declare the data as plain variables of the
+/// annotated class instead (see `HomeScreenWidget`). Both can be mixed.
 ///
 /// Every field becomes a typed parameter on the generated `save` method and
 /// can be referenced from text templates as `{key}`.

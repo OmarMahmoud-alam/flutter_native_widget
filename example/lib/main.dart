@@ -40,31 +40,21 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+class _HomePageState extends State<HomePage> {
   StreamSubscription<WidgetLaunch>? _launches;
   String _lastLaunch = 'none yet';
-  int _count = 0;
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The widget's buttons change the count while the app is in the background.
-    if (state == AppLifecycleState.resumed) _refreshCount();
-  }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     FlutterNativeWidget.initialLaunch().then((launch) {
       if (launch != null) _onLaunch(launch);
     });
     _launches = FlutterNativeWidget.launches.listen(_onLaunch);
-    _refreshCount();
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _launches?.cancel();
     super.dispose();
   }
@@ -73,12 +63,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     setState(
       () => _lastLaunch = '${launch.widget} → ${launch.route ?? launch.uri}',
     );
-    _refreshCount();
-  }
-
-  Future<void> _refreshCount() async {
-    final data = await CounterWidget.read();
-    if (mounted) setState(() => _count = data.count ?? 0);
   }
 
   void _snack(String message) => ScaffoldMessenger.of(context)
@@ -116,26 +100,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 'Analog + digital on a gradient. Second hand on Android 12+.',
             onPin: () => _pin(WatchFaceWidget.name),
           ),
-          _Section(
-            title: 'Counter: $_count',
-            subtitle: '+ and − on the widget work without opening the app.',
-            onPin: () => _pin(CounterWidget.name),
-            actions: [
-              FilledButton(
-                onPressed: () async {
-                  await CounterWidget.save(count: _count + 10);
-                  await _refreshCount();
-                },
-                child: const Text('+10 from the app'),
-              ),
-              OutlinedButton(
-                onPressed: () async {
-                  await CounterWidget.clear();
-                  await _refreshCount();
-                },
-                child: const Text('Reset'),
-              ),
-            ],
+          // Follows the + and − of the widget too.
+          StreamBuilder(
+            stream: CounterWidget.watch(),
+            builder: (context, data) => _Section(
+              title: 'Counter: ${data.data?.count ?? 0}',
+              subtitle: '+ and − on the widget work without opening the app.',
+              onPin: () => _pin(CounterWidget.name),
+              actions: [
+                FilledButton(
+                  onPressed: () => CounterWidget.edit((d) => d.count += 10),
+                  child: const Text('+10 from the app'),
+                ),
+                OutlinedButton(
+                  onPressed: CounterWidget.clear,
+                  child: const Text('Reset'),
+                ),
+              ],
+            ),
           ),
           _Section(
             title: 'Tasks',

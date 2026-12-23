@@ -16,16 +16,17 @@ part 'widgets.fnw.dart';
 
 @HomeScreenWidget(
   displayName: 'Counter',
-  fields: [NWField.integer('count')],
   layout: NWColumn(children: [
     NWText('{count}', style: NWTextStyle(size: 44, weight: NWFontWeight.bold)),
     NWRow(spacing: 12, children: [
-      NWButton(action: NWAction.decrement('count', min: 0), child: NWText('−')),
-      NWButton(action: NWAction.increment('count'), child: NWText('+')),
+      NWButton.filled('−', action: NWAction.decrement('count', min: 0)),
+      NWButton.filled('+', action: NWAction.increment('count')),
     ]),
   ]),
 )
-class Counter {}
+class Counter {
+  int count = 0;
+}
 ```
 
 ```dart
@@ -56,17 +57,13 @@ The examples below are taken from the example app.
 
 ## Tasks: repeated rows and toggles on the home screen
 
-`repeat: 4` makes four fields (`title0`…`title3`); `#` in a key becomes the
-row index. Tapping a row flips `done#` natively, without opening the app.
+The lists are as long as the `NWRepeat` that shows them; `#` in a key becomes
+the row index. Tapping a row flips `done#` natively, without opening the app.
 
 ```dart
 @HomeScreenWidget(
   displayName: 'Tasks',
   sizes: [NWSize.medium, NWSize.large],
-  fields: [
-    NWField.string('title', repeat: 4),
-    NWField.boolean('done', repeat: 4),
-  ],
   layout: NWColumn(
     crossAxisAlignment: NWCrossAxisAlignment.stretch,
     spacing: 6,
@@ -94,7 +91,10 @@ row index. Tapping a row flips `done#` natively, without opening the app.
   ),
   onTap: NWAction.openApp('/tasks'),
 )
-class Tasks {}
+class Tasks {
+  List<String> title = [];
+  List<bool> done = [];
+}
 ```
 
 ```dart
@@ -137,17 +137,16 @@ widget to the next prayer, and `NWTimer` counts down to it every second.
 @HomeScreenWidget(
   displayName: 'Prayer times',
   sizes: [NWSize.small, NWSize.medium, NWSize.rectangular, NWSize.inline],
-  fields: [
-    NWField.string('next', initial: '—'),
-    NWField.dateTime('nextAt'),
-  ],
   layout: NWColumn(children: [
     NWText('{next}', style: NWTextStyle(size: 26, weight: NWFontWeight.bold)),
     NWTimer(field: 'nextAt', style: NWTextStyle(size: 20, monospacedDigits: true)),
   ]),
   inlineLayout: NWText('🕌 {next}'),
 )
-class PrayerTimes {}
+class PrayerTimes {
+  String next = '—';
+  DateTime? nextAt;
+}
 ```
 
 ```dart

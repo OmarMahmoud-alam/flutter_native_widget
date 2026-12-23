@@ -22,6 +22,9 @@ class NWColor {
   /// Secondary text color.
   static const secondaryLabel = NWColor('#6C6C70', dark: '#AEAEB2');
 
+  /// Default background of [NWButton.filled] and [NWButton.icon].
+  static const accent = NWColor('#1E88E5', dark: '#1976D2');
+
   /// Default widget background.
   static const background = NWColor('#FFFFFF', dark: '#1C1C1E');
 }

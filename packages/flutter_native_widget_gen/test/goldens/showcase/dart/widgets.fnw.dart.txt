@@ -41,26 +41,71 @@ abstract final class DashboardWidget {
       for (var i = 0; i < 3; i++) 'title$i': i < title.length ? title[i] : null,
   }, update: update);
 
-  /// Removes the given keys so their initial values show again.
-  static Future<void> clear({bool update = true}) => FlutterNativeWidget.save(
-    name,
-    {for (final key in initialValues.keys) key: null},
-    update: update,
-  );
+  /// Goes back to the initial values: of the fields set to true,
+  /// or of all of them when none is.
+  static Future<void> clear({
+    bool count = false,
+    bool progress = false,
+    bool on = false,
+    bool due = false,
+    bool photo = false,
+    bool title = false,
+    bool update = true,
+  }) {
+    final $all = !(count || progress || on || due || photo || title);
+    return FlutterNativeWidget.save(name, {
+      if ($all || count) 'count': null,
+      if ($all || progress) 'progress': null,
+      if ($all || on) 'on': null,
+      if ($all || due) 'due': null,
+      if ($all || photo) 'photo': null,
+      if ($all || title)
+        for (var i = 0; i < 3; i++) 'title$i': null,
+    }, update: update);
+  }
 
   /// The values currently stored for the widget.
   static Future<DashboardData> read() async {
     Future<String> raw(String key) async =>
         await FlutterNativeWidget.read(name, key) ?? initialValues[key] ?? '';
     return DashboardData(
-      count: int.tryParse(await raw('count')),
-      progress: double.tryParse(await raw('progress')),
+      count:
+          int.tryParse(await raw('count')) ??
+          int.parse(initialValues['count']!),
+      progress:
+          double.tryParse(await raw('progress')) ??
+          double.parse(initialValues['progress']!),
       on: (await raw('on') == 'true'),
       due: _$fnwDate(await raw('due')),
       photo: await raw('photo'),
       title: [for (var i = 0; i < 3; i++) await raw('title$i')],
     );
   }
+
+  /// Reads the values, lets [change] modify them and saves what is
+  /// different: `DashboardWidget.edit((d) => d.count = ...)`.
+  static Future<DashboardData> edit(
+    void Function(DashboardData data) change, {
+    bool update = true,
+  }) async {
+    final data = await read();
+    final before = data.toValues();
+    change(data);
+    await FlutterNativeWidget.save(name, {
+      for (final MapEntry(:key, :value) in data.toValues().entries)
+        if (value != before[key]) key: value,
+    }, update: update);
+    return data;
+  }
+
+  /// The current values, then new ones each time the app saves
+  /// some or comes back to the foreground (the buttons of the
+  /// widget may have changed them). For a [StreamBuilder].
+  static Stream<DashboardData> watch() => _changes;
+  static final Stream<DashboardData> _changes = FlutterNativeWidget.watch(
+    name,
+    read,
+  );
 
   /// Values that take over at given times, shown even while
   /// the app is not running. Replaces the previous timeline.
@@ -86,27 +131,112 @@ abstract final class DashboardWidget {
     await FlutterNativeWidget.save(name, {'photo': path}, update: update);
   }
 
+  /// The widget drawn by Flutter, to design it with hot reload.
+  /// Close to the native result, not identical.
+  static Widget preview({NWSize? size}) => NWPreview(
+    definition: _$fnwDashboardDefinition,
+    name: name,
+    initialValues: initialValues,
+    size: size,
+  );
+
   /// Redraws every instance of the widget.
   static Future<void> update() => FlutterNativeWidget.update(name);
 }
 
+const _$fnwDashboardDefinition = HomeScreenWidget(
+  displayName: 'Dashboard',
+  description: 'Everything at once',
+  sizes: [NWSize.small, NWSize.medium, NWSize.circular, NWSize.inline],
+  fields: [
+    NWField.integer('count'),
+    NWField.decimal('progress', initial: '0.4'),
+    NWField.boolean('on'),
+    NWField.dateTime('due'),
+    NWField.image('photo'),
+    NWField.string('title', repeat: 3),
+  ],
+  layout: NWColumn(
+    crossAxisAlignment: NWCrossAxisAlignment.stretch,
+    mainAxisAlignment: NWMainAxisAlignment.spaceBetween,
+    spacing: 4,
+    children: [
+      NWRow(
+        spacing: 6,
+        children: [
+          NWIcon(Icons.favorite, size: 16, color: NWColor('#E91E63')),
+          NWText(
+            'Count {count}',
+            maxLines: 1,
+            style: NWTextStyle(size: 13, font: 'assets/fonts/Brand.ttf'),
+          ),
+          NWSpacer(),
+          NWClock(style: NWTextStyle(size: 13)),
+        ],
+      ),
+      NWRichText([
+        NWSpan('{count}', size: 24, weight: NWFontWeight.bold),
+        NWSpan(' items', color: NWColor.secondaryLabel),
+      ]),
+      NWStack(
+        children: [
+          NWProgress.circular(field: 'progress', size: 48, thickness: 6),
+          NWIcon(Icons.star, size: 14),
+        ],
+      ),
+      NWProgress(field: 'progress', trackColor: NWColor('#22000000')),
+      NWBox(
+        expand: true,
+        radius: 8,
+        gradient: NWGradient(colors: [NWColor('#1E3A8A'), NWColor('#7C3AED')]),
+        child: NWImage(field: 'photo'),
+      ),
+      NWIf(
+        condition: NWCondition.isTrue('on'),
+        child: NWTimer(field: 'due'),
+        orElse: NWDateText(field: 'due', pattern: 'd MMM'),
+      ),
+      NWButton(action: NWAction.increment('count', max: 9), child: NWText('+')),
+      NWList(
+        count: 3,
+        spacing: 2,
+        child: NWButton(
+          action: NWAction.toggle('on'),
+          child: NWText('{title#}'),
+        ),
+      ),
+    ],
+  ),
+  circularLayout: NWAnalogClock(size: 60),
+  inlineLayout: NWText('{count} items'),
+);
+
 /// Values stored for the `Dashboard` widget.
 class DashboardData {
-  final int? count;
-  final double? progress;
-  final bool? on;
-  final DateTime? due;
-  final String? photo;
-  final List<String>? title;
+  int count;
+  double progress;
+  bool on;
+  DateTime? due;
+  String photo;
+  List<String> title;
 
-  const DashboardData({
-    this.count,
-    this.progress,
-    this.on,
+  DashboardData({
+    required this.count,
+    required this.progress,
+    required this.on,
     this.due,
-    this.photo,
-    this.title,
+    required this.photo,
+    required this.title,
   });
+
+  Map<String, String?> toValues() => {
+    'count': count.toString(),
+    'progress': progress.toString(),
+    'on': (on ? 'true' : 'false'),
+    'due': due?.millisecondsSinceEpoch.toString(),
+    'photo': photo,
+    for (var i = 0; i < 3; i++) 'title$i': i < title.length ? title[i] : null,
+  };
 
   @override
   String toString() =>
@@ -175,12 +305,14 @@ abstract final class WeatherWidget {
       '$key@$choice': value,
   }, update: update);
 
-  /// Removes the given keys so their initial values show again.
-  static Future<void> clear({bool update = true}) => FlutterNativeWidget.save(
-    name,
-    {for (final key in initialValues.keys) key: null},
-    update: update,
-  );
+  /// Goes back to the initial values: of the fields set to true,
+  /// or of all of them when none is.
+  static Future<void> clear({bool temp = false, bool update = true}) {
+    final $all = !(temp);
+    return FlutterNativeWidget.save(name, {
+      if ($all || temp) 'temp': null,
+    }, update: update);
+  }
 
   /// The values currently stored for the widget.
   static Future<WeatherData> read() async {
@@ -188,6 +320,31 @@ abstract final class WeatherWidget {
         await FlutterNativeWidget.read(name, key) ?? initialValues[key] ?? '';
     return WeatherData(temp: await raw('temp'));
   }
+
+  /// Reads the values, lets [change] modify them and saves what is
+  /// different: `WeatherWidget.edit((d) => d.temp = ...)`.
+  static Future<WeatherData> edit(
+    void Function(WeatherData data) change, {
+    bool update = true,
+  }) async {
+    final data = await read();
+    final before = data.toValues();
+    change(data);
+    await FlutterNativeWidget.save(name, {
+      for (final MapEntry(:key, :value) in data.toValues().entries)
+        if (value != before[key]) key: value,
+    }, update: update);
+    return data;
+  }
+
+  /// The current values, then new ones each time the app saves
+  /// some or comes back to the foreground (the buttons of the
+  /// widget may have changed them). For a [StreamBuilder].
+  static Stream<WeatherData> watch() => _changes;
+  static final Stream<WeatherData> _changes = FlutterNativeWidget.watch(
+    name,
+    read,
+  );
 
   /// Values that take over at given times, shown even while
   /// the app is not running. Replaces the previous timeline.
@@ -198,15 +355,40 @@ abstract final class WeatherWidget {
     for (final e in entries) WidgetTimelineEntry(e.startsAt, e.toValues()),
   ], update: update);
 
+  /// The widget drawn by Flutter, to design it with hot reload.
+  /// Close to the native result, not identical.
+  static Widget preview({NWSize? size}) => NWPreview(
+    definition: _$fnwWeatherDefinition,
+    name: name,
+    initialValues: initialValues,
+    size: size,
+  );
+
   /// Redraws every instance of the widget.
   static Future<void> update() => FlutterNativeWidget.update(name);
 }
 
+const _$fnwWeatherDefinition = HomeScreenWidget(
+  sizes: [NWSize.small],
+  fields: [NWField.string('temp', initial: '--')],
+  options: [
+    NWOption('city', label: 'City', choices: ['Cairo', 'Giza']),
+  ],
+  refresh: NWRefresh(
+    url: 'https://example.com/weather?q={city}',
+    values: {'temp': 'current.temp'},
+    headers: {'Accept': 'application/json'},
+  ),
+  layout: NWText('{city} {temp}'),
+);
+
 /// Values stored for the `Weather` widget.
 class WeatherData {
-  final String? temp;
+  String temp;
 
-  const WeatherData({this.temp});
+  WeatherData({required this.temp});
+
+  Map<String, String?> toValues() => {'temp': temp};
 
   @override
   String toString() => 'WeatherData(temp: $temp)';

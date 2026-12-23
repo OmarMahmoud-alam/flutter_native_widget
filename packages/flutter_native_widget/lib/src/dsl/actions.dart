@@ -27,10 +27,10 @@ class NWAction {
   final String key;
 
   /// For [set]: the new value. For [openApp]: the URL or route.
-  final String? value;
+  final Object? value;
 
   /// For [cycle]: the values to step through.
-  final List<String>? values;
+  final List<Object>? values;
 
   final int by;
   final int? min;
@@ -65,7 +65,9 @@ class NWAction {
       min = null,
       max = null;
 
-  const NWAction.set(this.key, String this.value)
+  /// Stores [value], of the field's type: `NWAction.set('done', true)`,
+  /// `NWAction.set('count', 0)`, `NWAction.set('mood', '😀')`.
+  const NWAction.set(this.key, Object this.value)
     : kind = NWActionKind.set,
       values = null,
       by = 1,
@@ -73,7 +75,7 @@ class NWAction {
       max = null;
 
   /// Moves the field to the next entry of [values], wrapping around.
-  const NWAction.cycle(this.key, List<String> this.values)
+  const NWAction.cycle(this.key, List<Object> this.values)
     : kind = NWActionKind.cycle,
       value = null,
       by = 1,
@@ -97,7 +99,7 @@ enum NWConditionKind { isTrue, isFalse, isEmpty, notEmpty, equals, greaterThan }
 class NWCondition {
   final NWConditionKind kind;
   final String key;
-  final String? value;
+  final Object? value;
 
   const NWCondition.isTrue(this.key)
     : kind = NWConditionKind.isTrue,
@@ -115,10 +117,13 @@ class NWCondition {
     : kind = NWConditionKind.notEmpty,
       value = null;
 
-  const NWCondition.equals(this.key, String this.value)
+  /// The field holds [value], of the field's type:
+  /// `NWCondition.equals('count', 10)`.
+  const NWCondition.equals(this.key, Object this.value)
     : kind = NWConditionKind.equals;
 
-  /// Numeric comparison: the field's value is greater than [value].
-  const NWCondition.greaterThan(this.key, String this.value)
+  /// Numeric comparison: the field's value is greater than [value], a number
+  /// (or a number written as text).
+  const NWCondition.greaterThan(this.key, Object this.value)
     : kind = NWConditionKind.greaterThan;
 }

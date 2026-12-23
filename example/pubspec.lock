@@ -212,14 +212,14 @@ packages:
       path: "../packages/flutter_native_widget"
       relative: true
     source: path
-    version: "0.1.0"
+    version: "0.2.0"
   flutter_native_widget_gen:
     dependency: "direct dev"
     description:
       path: "../packages/flutter_native_widget_gen"
       relative: true
     source: path
-    version: "0.1.0"
+    version: "0.2.0"
   flutter_test:
     dependency: "direct dev"
     description: flutter

@@ -65,6 +65,23 @@ DateTime? _$fnwDate(String raw) {
 }
 ''';
 
+/// Dart expression reading the stored value of [key] of [f].
+String _read(FieldIR f, String key) {
+  final value = _fromStored(f.type, 'await raw($key)');
+  // Unreadable data (say, text from a web API) falls back to the initial.
+  return f.hasValue && f.type == FieldType.integer
+      ? '$value ?? int.parse(initialValues[$key]!)'
+      : f.hasValue && f.type == FieldType.decimal
+      ? '$value ?? double.parse(initialValues[$key]!)'
+      : value;
+}
+
+/// Type of a field in the class `read()` returns.
+String _dataType(FieldIR f) {
+  final type = '${_dartType(f.type)}${f.hasValue ? '' : '?'}';
+  return f.repeat == null ? type : 'List<$type>';
+}
+
 String _paramType(FieldIR f) =>
     f.repeat == null ? '${_dartType(f.type)}?' : 'List<${_dartType(f.type)}>?';
 
@@ -144,12 +161,29 @@ void _emitWidget(StringBuffer out, WidgetIR w) {
     }
 
     out.writeln(
-      '  /// Removes the given keys so their initial values show again.',
+      '  /// Goes back to the initial values: of the fields set to true,',
     );
-    out.writeln('  static Future<void> clear({bool update = true}) =>');
-    out.writeln('      FlutterNativeWidget.save(name, {');
-    out.writeln('        for (final key in initialValues.keys) key: null,');
-    out.writeln('      }, update: update);\n');
+    out.writeln('  /// or of all of them when none is.');
+    out.writeln('  static Future<void> clear({');
+    for (final f in w.fields) {
+      out.writeln('    bool ${f.key} = false,');
+    }
+    out.writeln('    bool update = true,');
+    out.writeln('  }) {');
+    out.writeln(
+      '    final \$all = !(${w.fields.map((f) => f.key).join(' || ')});',
+    );
+    out.writeln('    return FlutterNativeWidget.save(name, {');
+    for (final f in w.fields) {
+      out.writeln('      if (\$all || ${f.key})');
+      out.writeln(
+        f.repeat == null
+            ? "        '${f.key}': null,"
+            : "        for (var i = 0; i < ${f.repeat}; i++) '${f.key}\$i': null,",
+      );
+    }
+    out.writeln('    }, update: update);');
+    out.writeln('  }\n');
 
     out.writeln('  /// The values currently stored for the widget.');
     out.writeln('  static Future<$data> read() async {');
@@ -161,20 +195,51 @@ void _emitWidget(StringBuffer out, WidgetIR w) {
     out.writeln('    return $data(');
     for (final f in w.fields) {
       if (f.repeat == null) {
-        out.writeln(
-          '      ${f.key}: ${_fromStored(f.type, "await raw('${f.key}')")},',
-        );
+        out.writeln('      ${f.key}: ${_read(f, "'${f.key}'")},');
       } else {
         out.writeln('      ${f.key}: [');
         out.writeln('        for (var i = 0; i < ${f.repeat}; i++)');
-        out.writeln(
-          "          ${_fromStored(f.type, "await raw('${f.key}\$i')")},",
-        );
+        out.writeln("          ${_read(f, "'${f.key}\$i'")},");
         out.writeln('      ],');
       }
     }
     out.writeln('    );');
     out.writeln('  }\n');
+
+    out.writeln(
+      '  /// Reads the values, lets [change] modify them and saves what is',
+    );
+    out.writeln(
+      '  /// different: `$cls.edit((d) => d.${w.fields.first.key} = ...)`.',
+    );
+    out.writeln(
+      '  static Future<$data> edit(void Function($data data) change, ',
+    );
+    out.writeln('      {bool update = true}) async {');
+    out.writeln('    final data = await read();');
+    out.writeln('    final before = data.toValues();');
+    out.writeln('    change(data);');
+    out.writeln('    await FlutterNativeWidget.save(name, {');
+    out.writeln(
+      '      for (final MapEntry(:key, :value) in data.toValues().entries)',
+    );
+    out.writeln('        if (value != before[key]) key: value,');
+    out.writeln('    }, update: update);');
+    out.writeln('    return data;');
+    out.writeln('  }\n');
+
+    out.writeln(
+      '  /// The current values, then new ones each time the app saves',
+    );
+    out.writeln(
+      '  /// some or comes back to the foreground (the buttons of the',
+    );
+    out.writeln('  /// widget may have changed them). For a [StreamBuilder].');
+    out.writeln('  static Stream<$data> watch() => _changes;');
+    out.writeln(
+      '  static final Stream<$data> _changes = '
+      'FlutterNativeWidget.watch(name, read);\n',
+    );
 
     out.writeln('  /// Values that take over at given times, shown even while');
     out.writeln(
@@ -225,11 +290,29 @@ void _emitWidget(StringBuffer out, WidgetIR w) {
     }
   }
 
+  if (w.source != null) {
+    out.writeln(
+      '  /// The widget drawn by Flutter, to design it with hot reload.',
+    );
+    out.writeln('  /// Close to the native result, not identical.');
+    out.writeln('  static Widget preview({NWSize? size}) => NWPreview(');
+    out.writeln('    definition: _\$fnw${w.name}Definition,');
+    out.writeln('    name: name,');
+    out.writeln('    initialValues: initialValues,');
+    out.writeln('    size: size,');
+    out.writeln('  );\n');
+  }
+
   out.writeln('  /// Redraws every instance of the widget.');
   out.writeln(
     '  static Future<void> update() => FlutterNativeWidget.update(name);',
   );
   out.writeln('}\n');
+
+  // Outside the class, whose members could hide names the source uses.
+  if (w.source != null) {
+    out.writeln('const _\$fnw${w.name}Definition = ${w.source};\n');
+  }
 
   if (w.fields.isEmpty) return;
 
@@ -237,13 +320,30 @@ void _emitWidget(StringBuffer out, WidgetIR w) {
   out.writeln('/// Values stored for the `${w.name}` widget.');
   out.writeln('class $data {');
   for (final f in w.fields) {
-    out.writeln('  final ${_paramType(f)} ${f.key};');
+    out.writeln('  ${_dataType(f)} ${f.key};');
   }
-  out.writeln('\n  const $data({');
+  out.writeln('\n  $data({');
   for (final f in w.fields) {
-    out.writeln('    this.${f.key},');
+    final optional = f.repeat == null && !f.hasValue;
+    out.writeln('    ${optional ? '' : 'required '}this.${f.key},');
   }
   out.writeln('  });\n');
+  out.writeln('  Map<String, String?> toValues() => {');
+  for (final f in w.fields) {
+    String stored(String value) => f.hasValue
+        ? _toStored(f.type, value)
+        : _toStored(f.type, value).replaceFirst('$value.', '$value?.');
+    if (f.repeat == null) {
+      out.writeln("    '${f.key}': ${stored(f.key)},");
+    } else {
+      out.writeln('    for (var i = 0; i < ${f.repeat}; i++)');
+      out.writeln(
+        "      '${f.key}\$i': i < ${f.key}.length ? "
+        "${stored('${f.key}[i]')} : null,",
+      );
+    }
+  }
+  out.writeln('  };\n');
   out.writeln('  @override');
   out.writeln(
     "  String toString() => '$data(${[for (final f in w.fields) '${f.key}: \$${f.key}'].join(', ')})';",

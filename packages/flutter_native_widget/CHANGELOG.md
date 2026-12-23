@@ -1,3 +1,21 @@
+## 0.2.0
+
+Less to write, less to set up. Upgrade both packages together, then run
+`dart run build_runner build`.
+
+- Declare data as variables of the widget class (`int count = 0;`) instead of
+  `fields:`, which still works. `NWImagePath` is the type of images.
+- `NWButton.filled('+', action: ...)` and `NWButton.icon(Icons.add, ...)`.
+- `<Name>Widget.edit(...)`, `watch()`, and `clear(title: true)` for one value.
+- Formats in text: `{steps:,}`, `{price:0.00}`, `{progress:%}`, `{at:HH:mm}`.
+- `<Name>Widget.preview()` draws the widget inside the app.
+- `NWAction.set`, `NWAction.cycle` and `NWCondition`s take `true` or `10`, not
+  only text.
+- A debug message when `initializeHomeWidgets()` was not called.
+- **Changed:** what `read()` returns is no longer nullable where there is an
+  initial value, so `data.count ?? 0` now warns about the unneeded `?? 0`. The
+  `<Name>Data` classes are mutable and no longer `const`.
+
 ## 0.1.1
 
 - Link the website (guide, video, examples) from pub.dev.

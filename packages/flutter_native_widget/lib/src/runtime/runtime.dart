@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
 
@@ -110,6 +111,9 @@ abstract final class FlutterNativeWidget {
   static final _launches = StreamController<WidgetLaunch>.broadcast();
   static Future<WidgetLaunch?>? _initialLaunch;
 
+  static final _saves = StreamController<String>.broadcast();
+  static bool _warned = false;
+
   /// Registers the generated widget specs. Safe to call more than once.
   /// Also used by the background isolate before it runs callbacks.
   static Future<void> configure({
@@ -170,8 +174,38 @@ abstract final class FlutterNativeWidget {
     for (final MapEntry(:key, :value) in values.entries) {
       await HomeWidget.saveWidgetData<String>(storageKey(widget, key), value);
     }
+    _saves.add(widget);
     if (update) await FlutterNativeWidget.update(widget);
   }
+
+  /// What [read] returns now, after every [save] to [widget] in this isolate
+  /// and each time the app comes back to the foreground. Every listener gets
+  /// the current value first.
+  static Stream<T> watch<T>(String widget, Future<T> Function() read) =>
+      Stream.multi((controller) {
+        var latest = 0;
+        Future<void> emit() async {
+          final id = ++latest;
+          try {
+            final value = await read();
+            // A later read is on its way with newer data.
+            if (id == latest) controller.addSync(value);
+          } catch (error, stack) {
+            if (id == latest) controller.addErrorSync(error, stack);
+          }
+        }
+
+        final saves = _saves.stream.where((w) => w == widget).listen((_) {
+          emit();
+        });
+        final lifecycle = AppLifecycleListener(onResume: emit);
+        controller.onCancel = () {
+          latest++;
+          lifecycle.dispose();
+          return saves.cancel();
+        };
+        emit();
+      });
 
   /// The stored value of [key], or its initial value.
   static Future<String?> read(String widget, String key) async {
@@ -208,6 +242,14 @@ abstract final class FlutterNativeWidget {
   /// Redraws every instance of [widget] on the home screen.
   static Future<void> update(String widget) async {
     final spec = _specs[widget];
+    if (kDebugMode && spec == null && !_warned) {
+      _warned = true;
+      debugPrint(
+        'flutter_native_widget: the widget `$widget` is not registered, so it '
+        'may not update. Call `await initializeHomeWidgets();` (from '
+        'lib/home_widgets.g.dart) in main() before runApp().',
+      );
+    }
     if (Platform.isAndroid && spec != null && spec.androidProvider == null) {
       return;
     }

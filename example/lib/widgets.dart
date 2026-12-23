@@ -106,7 +106,6 @@ class WatchFace {}
 @HomeScreenWidget(
   displayName: 'Counter',
   description: 'Tap + and − right on the home screen',
-  fields: [NWField.integer('count')],
   layout: NWColumn(
     mainAxisAlignment: NWMainAxisAlignment.spaceBetween,
     children: [
@@ -154,17 +153,15 @@ class WatchFace {}
   ),
   onTap: NWAction.openApp('/counter'),
 )
-class Counter {}
+class Counter {
+  int count = 0;
+}
 
 /// 3. A list with checkboxes that toggle on the home screen.
 @HomeScreenWidget(
   displayName: 'Tasks',
   description: 'Today\'s tasks',
   sizes: [NWSize.medium, NWSize.large],
-  fields: [
-    NWField.string('title', repeat: 4),
-    NWField.boolean('done', repeat: 4),
-  ],
   layout: NWColumn(
     crossAxisAlignment: NWCrossAxisAlignment.stretch,
     spacing: 6,
@@ -204,7 +201,10 @@ class Counter {}
   ),
   onTap: NWAction.openApp('/tasks'),
 )
-class Tasks {}
+class Tasks {
+  List<String> title = [];
+  List<bool> done = [];
+}
 
 /// 4. Prayer times: the app saves the whole day as a timeline once; the
 /// widget switches to the next prayer on its own.
@@ -220,11 +220,6 @@ class Tasks {}
     ],
   ),
   inlineLayout: NWText('🕌 {next}'),
-  fields: [
-    NWField.string('next', initial: '—'),
-    NWField.dateTime('nextAt'),
-    NWField.string('city', initial: 'القاهرة'),
-  ],
   layout: NWColumn(
     crossAxisAlignment: NWCrossAxisAlignment.start,
     mainAxisAlignment: NWMainAxisAlignment.spaceBetween,
@@ -248,18 +243,17 @@ class Tasks {}
   ),
   background: NWColor('#FFF8E1', dark: '#2B2410'),
 )
-class PrayerTimes {}
+class PrayerTimes {
+  String next = '—';
+  DateTime? nextAt;
+  String city = 'القاهرة';
+}
 
 /// 5. Countdown to an event; switches to "done" through a timeline entry.
 @HomeScreenWidget(
   displayName: 'Countdown',
   description: 'Time left until your event',
   sizes: [NWSize.small],
-  fields: [
-    NWField.string('event', initial: 'Set an event in the app'),
-    NWField.dateTime('at'),
-    NWField.boolean('finished'),
-  ],
   layout: NWColumn(
     crossAxisAlignment: NWCrossAxisAlignment.start,
     mainAxisAlignment: NWMainAxisAlignment.spaceBetween,
@@ -288,7 +282,11 @@ class PrayerTimes {}
   ),
   background: NWColor('#EDE7F6', dark: '#221B33'),
 )
-class Countdown {}
+class Countdown {
+  String event = 'Set an event in the app';
+  DateTime? at;
+  bool finished = false;
+}
 
 /// 6. Music player: native play/pause, Dart callbacks for prev/next and an
 /// album cover image.
@@ -296,12 +294,6 @@ class Countdown {}
   displayName: 'Now Playing',
   description: 'Control playback from the home screen',
   sizes: [NWSize.medium],
-  fields: [
-    NWField.string('title', initial: 'Nothing playing'),
-    NWField.string('artist'),
-    NWField.boolean('playing'),
-    NWField.image('cover'),
-  ],
   layout: NWRow(
     spacing: 12,
     children: [
@@ -346,7 +338,12 @@ class Countdown {}
     ],
   ),
 )
-class NowPlaying {}
+class NowPlaying {
+  String title = 'Nothing playing';
+  String artist = '';
+  bool playing = false;
+  NWImagePath cover = '';
+}
 
 /// 7. Quick actions: several deep links in one widget.
 @HomeScreenWidget(
@@ -400,10 +397,6 @@ const _chartTile = NWColumn(
   displayName: 'Steps',
   description: 'This week, drawn by Flutter',
   sizes: [NWSize.medium],
-  fields: [
-    NWField.image('chart'),
-    NWField.string('total', initial: '0'),
-  ],
   layout: NWColumn(
     crossAxisAlignment: NWCrossAxisAlignment.stretch,
     spacing: 6,
@@ -428,7 +421,10 @@ const _chartTile = NWColumn(
     ],
   ),
 )
-class Steps {}
+class Steps {
+  NWImagePath chart = '';
+  String total = '0';
+}
 
 /// 9. Photo album: the app renders the photos once and saves them as a
 /// timeline; the widget shows the next one every hour on its own.
@@ -436,7 +432,6 @@ class Steps {}
   displayName: 'Photo album',
   description: 'A new photo every hour',
   sizes: [NWSize.small, NWSize.large],
-  fields: [NWField.image('photo'), NWField.string('caption')],
   padding: NWInsets.zero,
   layout: NWStack(
     children: [
@@ -461,7 +456,10 @@ class Steps {}
   background: NWColor('#263238'),
   onTap: NWAction.openApp('/album'),
 )
-class PhotoAlbum {}
+class PhotoAlbum {
+  NWImagePath photo = '';
+  String caption = '';
+}
 
 const _orange = NWColor('#FF6B00', dark: '#FF9F0A');
 const _green = NWColor('#30B94D', dark: '#30D158');
@@ -471,12 +469,6 @@ const _green = NWColor('#30B94D', dark: '#30D158');
   displayName: 'Activity',
   description: 'Rings, icons and styled text',
   sizes: [NWSize.small],
-  fields: [
-    NWField.integer('steps', initial: '6240'),
-    NWField.integer('goal', initial: '10000'),
-    NWField.decimal('move', initial: '0.62'),
-    NWField.decimal('exercise', initial: '0.35'),
-  ],
   layout: NWColumn(
     crossAxisAlignment: NWCrossAxisAlignment.start,
     mainAxisAlignment: NWMainAxisAlignment.spaceBetween,
@@ -519,7 +511,12 @@ const _green = NWColor('#30B94D', dark: '#30D158');
     ],
   ),
 )
-class Activity {}
+class Activity {
+  int steps = 6240;
+  int goal = 10000;
+  double move = 0.62;
+  double exercise = 0.35;
+}
 
 /// 11. A list that scrolls on Android 12+ and downloads its items every
 /// 30 minutes, with the app closed.
@@ -527,10 +524,6 @@ class Activity {}
   displayName: 'News',
   description: 'Scrolls on Android, refreshes from the web',
   sizes: [NWSize.medium, NWSize.large],
-  fields: [
-    NWField.string('title', repeat: 10),
-    NWField.boolean('read', repeat: 10),
-  ],
   refresh: NWRefresh(
     url: 'https://dummyjson.com/posts?limit=10',
     values: {'title#': 'posts.#.title'},
@@ -577,7 +570,10 @@ class Activity {}
     ],
   ),
 )
-class News {}
+class News {
+  List<String> title = [];
+  List<bool> read = [];
+}
 
 /// 12. Each copy shows the city the user picked; the weather for it is
 /// downloaded natively every 30 minutes.
@@ -585,11 +581,6 @@ class News {}
   displayName: 'Weather',
   description: 'Pick a city',
   sizes: [NWSize.small],
-  fields: [
-    NWField.string('temp', initial: '--'),
-    NWField.string('feels', initial: '--'),
-    NWField.string('sky'),
-  ],
   options: [
     NWOption(
       'city',
@@ -656,7 +647,11 @@ class News {}
     ),
   ),
 )
-class Weather {}
+class Weather {
+  String temp = '--';
+  String feels = '--';
+  String sky = '';
+}
 
 const _water = NWColor('#0284C7', dark: '#38BDF8');
 
@@ -666,10 +661,6 @@ const _water = NWColor('#0284C7', dark: '#38BDF8');
   displayName: 'Water',
   description: 'Glasses of water today',
   sizes: [NWSize.small, NWSize.medium],
-  fields: [
-    NWField.integer('glasses'),
-    NWField.string('cup', initial: '250 ml'),
-  ],
   smallLayout: NWColumn(
     mainAxisAlignment: NWMainAxisAlignment.spaceBetween,
     children: [
@@ -719,7 +710,7 @@ const _water = NWColor('#0284C7', dark: '#38BDF8');
         ],
       ),
       NWIf(
-        condition: NWCondition.greaterThan('glasses', '7'),
+        condition: NWCondition.greaterThan('glasses', 7),
         child: NWText(
           'Goal reached 🎉',
           style: NWTextStyle(size: 22, weight: NWFontWeight.bold),
@@ -738,7 +729,7 @@ const _water = NWColor('#0284C7', dark: '#38BDF8');
             child: _addGlass,
           ),
           NWButton(
-            action: NWAction.set('glasses', '0'),
+            action: NWAction.set('glasses', 0),
             child: NWText('Reset', style: NWTextStyle(size: 13, color: _muted)),
           ),
         ],
@@ -748,7 +739,10 @@ const _water = NWColor('#0284C7', dark: '#38BDF8');
   background: NWColor('#E0F2FE', dark: '#0C1A26'),
   onTap: NWAction.openApp('/water'),
 )
-class Water {}
+class Water {
+  int glasses = 0;
+  String cup = '250 ml';
+}
 
 const _addGlass = NWBox(
   padding: NWInsets.symmetric(horizontal: 12, vertical: 5),
@@ -770,7 +764,6 @@ const _addGlass = NWBox(
   displayName: 'Exchange rate',
   description: 'A currency in Egyptian pounds',
   sizes: [NWSize.small],
-  fields: [NWField.string('rate', initial: '--')],
   options: [
     NWOption(
       'currency',
@@ -844,7 +837,9 @@ const _addGlass = NWBox(
     ),
   ),
 )
-class ExchangeRate {}
+class ExchangeRate {
+  String rate = '--';
+}
 
 const _tasbeeh = NWColor('#0D9488', dark: '#2DD4BF');
 
@@ -854,10 +849,6 @@ const _tasbeeh = NWColor('#0D9488', dark: '#2DD4BF');
   displayName: 'تسبيح',
   description: '33 لكل ذكر',
   sizes: [NWSize.small],
-  fields: [
-    NWField.string('dhikr', initial: 'سبحان الله'),
-    NWField.integer('count'),
-  ],
   layout: NWColumn(
     mainAxisAlignment: NWMainAxisAlignment.spaceBetween,
     children: [
@@ -888,7 +879,7 @@ const _tasbeeh = NWColor('#0D9488', dark: '#2DD4BF');
         ),
       ),
       NWIf(
-        condition: NWCondition.greaterThan('count', '32'),
+        condition: NWCondition.greaterThan('count', 32),
         child: NWButton(
           action: NWAction.callback('next'),
           child: NWBox(
@@ -902,7 +893,7 @@ const _tasbeeh = NWColor('#0D9488', dark: '#2DD4BF');
           ),
         ),
         orElse: NWButton(
-          action: NWAction.set('count', '0'),
+          action: NWAction.set('count', 0),
           child: NWText('↺ صفّر', style: NWTextStyle(size: 12, color: _muted)),
         ),
       ),
@@ -910,7 +901,10 @@ const _tasbeeh = NWColor('#0D9488', dark: '#2DD4BF');
   ),
   background: NWColor('#F0FDFA', dark: '#0A1F1D'),
 )
-class Tasbeeh {}
+class Tasbeeh {
+  String dhikr = 'سبحان الله';
+  int count = 0;
+}
 
 const _card = NWColor('#7C3AED', dark: '#A78BFA');
 
@@ -920,12 +914,6 @@ const _card = NWColor('#7C3AED', dark: '#A78BFA');
   displayName: 'Flashcards',
   description: 'A new English word',
   sizes: [NWSize.medium],
-  fields: [
-    NWField.string('word', initial: 'Resilient'),
-    NWField.string('meaning', initial: 'مرن، بيقوم بسرعة بعد أي صعوبة'),
-    NWField.integer('card', initial: '1'),
-    NWField.boolean('revealed'),
-  ],
   layout: NWColumn(
     crossAxisAlignment: NWCrossAxisAlignment.stretch,
     mainAxisAlignment: NWMainAxisAlignment.spaceBetween,
@@ -980,7 +968,12 @@ const _card = NWColor('#7C3AED', dark: '#A78BFA');
   ),
   background: NWColor('#F5F3FF', dark: '#1A1530'),
 )
-class Flashcards {}
+class Flashcards {
+  String word = 'Resilient';
+  String meaning = 'مرن، بيقوم بسرعة بعد أي صعوبة';
+  int card = 1;
+  bool revealed = false;
+}
 
 const _on = NWColor('#F59E0B', dark: '#FBBF24');
 const _off = NWColor('#E5E7EB', dark: '#2C2C2E');
@@ -991,12 +984,6 @@ const _off = NWColor('#E5E7EB', dark: '#2C2C2E');
   displayName: 'Smart home',
   description: 'Lights, AC and the door',
   sizes: [NWSize.medium],
-  fields: [
-    NWField.boolean('light'),
-    NWField.boolean('ac'),
-    NWField.boolean('locked', initial: 'true'),
-    NWField.string('status', initial: 'Tap a device'),
-  ],
   layout: NWColumn(
     crossAxisAlignment: NWCrossAxisAlignment.stretch,
     mainAxisAlignment: NWMainAxisAlignment.spaceBetween,
@@ -1050,7 +1037,12 @@ const _off = NWColor('#E5E7EB', dark: '#2C2C2E');
   ),
   onTap: NWAction.openApp('/home'),
 )
-class SmartHome {}
+class SmartHome {
+  bool light = false;
+  bool ac = false;
+  bool locked = true;
+  String status = 'Tap a device';
+}
 
 /// Runs in the background when ⏮ or ⏭ is tapped on the Now Playing widget.
 @WidgetCallback(widget: 'NowPlaying')
@@ -1173,7 +1165,7 @@ const _doorOpen = NWBox(
 Future<void> onTasbeehNext(WidgetEvent event) async {
   const adhkar = ['سبحان الله', 'الحمد لله', 'الله أكبر'];
   final current = await TasbeehWidget.read();
-  final index = adhkar.indexOf(current.dhikr ?? adhkar.first);
+  final index = adhkar.indexOf(current.dhikr);
   await TasbeehWidget.save(
     dhikr: adhkar[(index + 1) % adhkar.length],
     count: 0,
@@ -1194,7 +1186,7 @@ Future<void> onNextCard(WidgetEvent event) async {
     ('Humble', 'متواضع'),
   ];
   final current = await FlashcardsWidget.read();
-  final next = (current.card ?? 1) % cards.length; // 0-based index of the next
+  final next = current.card % cards.length; // 0-based index of the next
   await FlashcardsWidget.save(
     word: cards[next].$1,
     meaning: cards[next].$2,
@@ -1209,13 +1201,11 @@ Future<void> onNextCard(WidgetEvent event) async {
 Future<void> onSmartHomeTap(WidgetEvent event) async {
   final device = event.payload!;
   final current = await SmartHomeWidget.read();
-  final on =
-      !(switch (device) {
-            'light' => current.light,
-            'ac' => current.ac,
-            _ => current.locked,
-          } ??
-          false);
+  final on = !switch (device) {
+    'light' => current.light,
+    'ac' => current.ac,
+    _ => current.locked,
+  };
   await SmartHomeWidget.save(
     light: device == 'light' ? on : null,
     ac: device == 'ac' ? on : null,
